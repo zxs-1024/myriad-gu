@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "人祖传 · 卷读",
+  "usingComponents": {
+    "entity-sheet": "/components/entity-sheet/index"
+  }
+}

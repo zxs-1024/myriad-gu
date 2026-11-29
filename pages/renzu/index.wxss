@@ -1,0 +1,123 @@
+.renzu-banner {
+  margin: 24rpx 28rpx;
+  padding: 32rpx 28rpx;
+  border-radius: 24rpx;
+  border: 2rpx solid rgba(232, 189, 86, 0.42);
+  background: radial-gradient(circle at 80% 15%, rgba(232, 189, 86, 0.16), transparent 55%),
+    linear-gradient(160deg, #241e15 0%, #14110d 100%);
+}
+
+.banner-tag {
+  display: inline-block;
+  font-size: 20rpx;
+  color: #ebd08a;
+  padding: 4rpx 14rpx;
+  border-radius: 8rpx;
+  border: 1rpx solid rgba(232, 189, 86, 0.4);
+  letter-spacing: 2rpx;
+}
+
+.banner-title {
+  margin-top: 16rpx;
+  font-size: 42rpx;
+  font-weight: 700;
+  color: #f6dc95;
+  letter-spacing: 4rpx;
+}
+
+.banner-desc {
+  margin-top: 12rpx;
+  font-size: 24rpx;
+  color: #cfc3ae;
+  line-height: 1.65;
+}
+
+.banner-actions {
+  margin-top: 24rpx;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14rpx;
+}
+
+.chapter-list {
+  padding: 0 28rpx 48rpx;
+}
+
+.chapter-card {
+  margin-bottom: 28rpx;
+  border-radius: 22rpx;
+  background: #171410;
+  border: 1rpx solid rgba(217, 182, 107, 0.24);
+  padding: 24rpx;
+}
+
+.chap-no {
+  font-size: 21rpx;
+  color: #b89855;
+  letter-spacing: 2rpx;
+}
+
+.chap-title {
+  margin-top: 6rpx;
+  font-size: 33rpx;
+  font-weight: 700;
+  color: #f3d68d;
+}
+
+.chap-sub {
+  margin-top: 6rpx;
+  font-size: 22rpx;
+  color: #9b8e7a;
+}
+
+.chap-theme {
+  margin-top: 14rpx;
+  padding: 14rpx 18rpx;
+  border-radius: 12rpx;
+  background: rgba(217, 182, 107, 0.06);
+  border-left: 4rpx solid #c99d4a;
+  font-size: 23rpx;
+  color: #dfd5c3;
+  line-height: 1.55;
+}
+
+.sec-list {
+  margin-top: 18rpx;
+}
+
+.sec-item {
+  padding: 16rpx 0;
+  border-bottom: 1rpx solid rgba(217, 182, 107, 0.1);
+}
+
+.sec-item:last-child {
+  border-bottom: none;
+}
+
+.sec-title {
+  font-size: 26rpx;
+  font-weight: 600;
+  color: #efe7d8;
+}
+
+.sec-allegory {
+  margin-top: 8rpx;
+  font-size: 23rpx;
+  color: #b7aa96;
+  line-height: 1.6;
+}
+
+.sec-chips {
+  margin-top: 12rpx;
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.chap-foot {
+  margin-top: 14rpx;
+  padding-top: 16rpx;
+  border-top: 1rpx solid rgba(217, 182, 107, 0.16);
+  text-align: right;
+  font-size: 23rpx;
+  color: #e8bd56;
+}

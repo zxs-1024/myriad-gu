@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "五域群像",
+  "usingComponents": {
+    "codex-card": "/components/codex-card/index"
+  }
+}

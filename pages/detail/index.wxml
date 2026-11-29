@@ -1,0 +1,211 @@
+<view class="page-shell" wx:if="{{detail}}">
+  <!-- 蛊虫 / 仙蛊屋 / 杀招 详录 -->
+  <block wx:if="{{entityType === 'gu'}}">
+    <view class="dossier-head">
+      <view class="dossier-art-wrap" wx:if="{{detail.image}}" bindtap="onPreviewImage">
+        <view class="dossier-art-frame" style="border-color: {{detail.rankBorder || '#87653A'}};">
+          <image class="dossier-art-img" src="{{detail.image}}" mode="aspectFill" />
+          <view class="dossier-art-gloss"></view>
+          <view class="dossier-zoom-pill">⤢ 点击查看大图</view>
+        </view>
+      </view>
+      <image wx:else class="dossier-sigil" src="{{detail.sigilUri}}" mode="aspectFit" />
+      <view class="dossier-meta">
+        <view class="dossier-name">{{detail.name}}</view>
+        <view class="badge-row">
+          <text
+            class="d-badge d-cat-pill"
+            style="color: {{detail.categoryColor || '#E8D5A8'}}; background: {{detail.categoryBg || 'rgba(217,182,107,0.14)'}}; border-color: {{detail.categoryBorder || 'rgba(217,182,107,0.42)'}};"
+          >{{detail.guKindLabel || detail.categoryName}}</text>
+          <text
+            wx:if="{{detail.originName || detail.originShort}}"
+            class="d-badge d-origin-pill"
+            style="color: {{detail.originColor || '#D9B66B'}}; background: {{detail.originBg || 'rgba(217,182,107,0.12)'}}; border-color: {{detail.originBorder || 'rgba(217,182,107,0.36)'}};"
+          >{{detail.originName || detail.originShort}}</text>
+          <text class="d-badge" style="color: {{detail.rankColor}}; border-color: {{detail.rankBorder}};">{{detail.rankLabel}}</text>
+          <text class="d-badge" style="color: {{detail.pathColor}}; border-color: {{detail.pathColor}};">{{detail.pathName}}</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="dossier-quote">「{{detail.epithet}}」</view>
+
+    <view class="dossier-section">
+      <view class="sec-h">核心效用</view>
+      <view class="sec-p">{{detail.effect}}</view>
+    </view>
+
+    <view class="dossier-section">
+      <view class="sec-h">形貌特征</view>
+      <view class="sec-p">{{detail.appearance}}</view>
+    </view>
+
+    <view class="dossier-section">
+      <view class="sec-h">食粮与消耗</view>
+      <view class="sec-p">{{detail.food}}</view>
+    </view>
+
+    <view class="dossier-section dossier-recipe-sec" wx:if="{{detail.recipe || detail.originName}}">
+      <view class="sec-h-row">
+        <text class="sec-h sec-h-inline">来源与蛊方 / 炼制方式</text>
+        <text
+          wx:if="{{detail.originName || detail.originShort}}"
+          class="sec-origin-pill"
+          style="color: {{detail.originColor || '#D9B66B'}}; background: {{detail.originBg || 'rgba(217,182,107,0.12)'}}; border-color: {{detail.originBorder || 'rgba(217,182,107,0.36)'}};"
+        >{{detail.originName || detail.originShort}}</text>
+      </view>
+      <view class="sec-p">{{detail.recipe || detail.refinement}}</view>
+    </view>
+
+    <view class="dossier-section">
+      <view class="sec-h">历史渊源与典故</view>
+      <view class="sec-p">{{detail.refinement}}</view>
+    </view>
+
+    <view class="dossier-section" wx:if="{{detail.owners && detail.owners.length}}">
+      <view class="sec-h">关联持有者（点击跳转人物卷宗）</view>
+      <view class="chip-grid">
+        <view wx:for="{{detail.owners}}" wx:key="id" class="link-chip char-chip" data-type="character" data-id="{{item.id}}" bindtap="onJumpEntity">
+          {{item.name}} · {{item.rankLabel}}
+        </view>
+      </view>
+    </view>
+
+    <view class="dossier-section" wx:if="{{detail.events && detail.events.length}}">
+      <view class="sec-h">关联重大事件</view>
+      <view class="chip-grid">
+        <view wx:for="{{detail.events}}" wx:key="id" class="link-chip event-chip" data-type="event" data-id="{{item.id}}" bindtap="onJumpEntity">
+          {{item.title}}
+        </view>
+      </view>
+    </view>
+
+    <view class="dossier-section" wx:if="{{detail.renzuSections && detail.renzuSections.length}}">
+      <view class="sec-h">《人祖传》出场典故</view>
+      <view class="renzu-ref" wx:for="{{detail.renzuSections}}" wx:key="id" bindtap="onJumpRenzu">
+        <view class="ref-title">{{item.chapterTitle}} · {{item.title}}</view>
+        <view class="ref-desc">{{item.allegory}}</view>
+      </view>
+    </view>
+  </block>
+
+  <!-- 人物完整卷宗 -->
+  <block wx:elif="{{entityType === 'character'}}">
+    <view class="dossier-head">
+      <view class="dossier-art-wrap" wx:if="{{detail.image}}" bindtap="onPreviewImage">
+        <view class="dossier-art-frame" style="border-color: {{detail.rankBorder || '#87653A'}};">
+          <image class="dossier-art-img" src="{{detail.image}}" mode="aspectFill" />
+          <view class="dossier-art-gloss"></view>
+          <view class="dossier-zoom-pill">⤢ 点击查看大图</view>
+        </view>
+      </view>
+      <image wx:else class="dossier-sigil" src="{{detail.sigilUri}}" mode="aspectFit" />
+      <view class="dossier-meta">
+        <view class="dossier-name">{{detail.name}}</view>
+        <view class="dossier-aliases" wx:if="{{detail.aliases.length}}">{{detail.aliases.join(' / ')}}</view>
+        <view class="badge-row">
+          <text class="d-badge" style="color: {{detail.rankColor}}; border-color: {{detail.rankBorder}};">{{detail.rankLabel}}</text>
+          <text class="d-badge">{{detail.regionName}}</text>
+          <text class="d-badge">{{detail.faction}}</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="dossier-quote" wx:if="{{detail.quote}}">「{{detail.quote}}」</view>
+
+    <view class="dossier-actions">
+      <view class="gold-btn" bindtap="onJumpGraph">在宿命星图中定位此人</view>
+    </view>
+
+    <view class="dossier-section">
+      <view class="sec-h">流派与境界造诣</view>
+      <view class="sec-p">{{detail.attainment}}（主修：{{detail.mainPathNames.join('、')}}）</view>
+    </view>
+
+    <view class="dossier-section">
+      <view class="sec-h">生平简传</view>
+      <view class="sec-p">{{detail.biography}}</view>
+    </view>
+
+    <view class="dossier-section">
+      <view class="sec-h">时代与去向</view>
+      <view class="sec-p">{{detail.era}} · {{detail.status}}</view>
+    </view>
+
+    <view class="dossier-section" wx:if="{{detail.signatureGu && detail.signatureGu.length}}">
+      <view class="sec-h">本命蛊与标志蛊虫 · 仙蛊屋 · 杀招</view>
+      <view class="chip-grid">
+        <view wx:for="{{detail.signatureGu}}" wx:key="id" class="link-chip gu-chip" data-type="gu" data-id="{{item.id}}" bindtap="onJumpEntity">
+          {{item.name}} · {{item.guKindLabel || item.categoryName}}
+        </view>
+      </view>
+    </view>
+
+    <view class="dossier-section" wx:if="{{detail.relations && detail.relations.length}}">
+      <view class="sec-h">宿命羁绊（{{detail.relations.length}}）</view>
+      <view class="rel-card" wx:for="{{detail.relations}}" wx:key="id" data-type="character" data-id="{{item.peer.id}}" bindtap="onJumpEntity">
+        <view class="rel-row">
+          <text class="rel-peer">{{item.peer.name}}</text>
+          <text class="rel-tag" style="color: {{item.color}}; border-color: {{item.color}};">{{item.label}}</text>
+        </view>
+        <view class="rel-desc">{{item.description}}</view>
+      </view>
+    </view>
+
+    <view class="dossier-section" wx:if="{{detail.events && detail.events.length}}">
+      <view class="sec-h">亲历重大事件</view>
+      <view class="chip-grid">
+        <view wx:for="{{detail.events}}" wx:key="id" class="link-chip event-chip" data-type="event" data-id="{{item.id}}" bindtap="onJumpEntity">
+          {{item.title}}
+        </view>
+      </view>
+    </view>
+  </block>
+
+  <!-- 重大事件完整卷宗 -->
+  <block wx:elif="{{entityType === 'event'}}">
+    <view class="event-dossier-head">
+      <view class="event-vol-tag">{{detail.volumeName}} · {{detail.chapterRange}}</view>
+      <view class="dossier-name">{{detail.title}}</view>
+      <view class="badge-row">
+        <text class="d-badge">{{detail.regionName}}</text>
+        <text class="d-badge">{{detail.impactLevel}}</text>
+      </view>
+    </view>
+
+    <view class="dossier-quote" wx:if="{{detail.quote}}">「{{detail.quote}}」</view>
+
+    <view class="dossier-section">
+      <view class="sec-h">事件始末</view>
+      <view class="sec-p">{{detail.summary}}</view>
+    </view>
+
+    <view class="dossier-section">
+      <view class="sec-h">破局与高光转折</view>
+      <view class="sec-p">{{detail.turningPoint}}</view>
+    </view>
+
+    <view class="dossier-section">
+      <view class="sec-h">深远影响</view>
+      <view class="sec-p">{{detail.aftermath}}</view>
+    </view>
+
+    <view class="dossier-section" wx:if="{{detail.characters && detail.characters.length}}">
+      <view class="sec-h">参战与关键人物</view>
+      <view class="chip-grid">
+        <view wx:for="{{detail.characters}}" wx:key="id" class="link-chip char-chip" data-type="character" data-id="{{item.id}}" bindtap="onJumpEntity">
+          {{item.name}}（{{item.rankLabel}}）
+        </view>
+      </view>
+    </view>
+
+    <view class="dossier-section" wx:if="{{detail.guList && detail.guList.length}}">
+      <view class="sec-h">核心登场蛊虫 · 仙蛊屋 · 杀招</view>
+      <view class="chip-grid">
+        <view wx:for="{{detail.guList}}" wx:key="id" class="link-chip gu-chip" data-type="gu" data-id="{{item.id}}" bindtap="onJumpEntity">
+          {{item.name}} · {{item.guKindLabel || item.categoryName}}
+        </view>
+      </view>
+    </view>
+  </block>
+</view>

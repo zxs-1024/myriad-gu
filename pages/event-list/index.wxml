@@ -1,0 +1,91 @@
+<view class="page-shell">
+  <view class="codex-hero">
+    <view class="hero-top">
+      <text class="hero-title">编年纪事</text>
+      <text class="hero-count">大事 {{events.length}} / {{totalCount}}</text>
+    </view>
+    <view class="hero-sub">贯通远古十尊至第六卷魔尊永生 · 点击事件中人物与蛊虫徽章即刻看卡</view>
+  </view>
+
+  <view class="search-wrap">
+    <text class="search-icon">⌕</text>
+    <input class="search-input" value="{{keyword}}" placeholder="搜索大事件、关联人物或登场蛊虫…" placeholder-class="search-placeholder" bindinput="onSearchInput" />
+    <text wx:if="{{keyword}}" class="search-clear" bindtap="onClearSearch">清空</text>
+  </view>
+
+  <scroll-view scroll-x class="filter-scroll" enable-flex>
+    <view
+      wx:for="{{volumes}}"
+      wx:key="id"
+      class="filter-pill {{activeVolume === item.id ? 'active' : ''}}"
+      data-id="{{item.id}}"
+      bindtap="onSelectVolume"
+    >
+      {{item.short}}
+    </view>
+  </scroll-view>
+
+  <view class="timeline" wx:if="{{events.length}}">
+    <view class="timeline-item" wx:for="{{events}}" wx:key="id">
+      <view class="timeline-rail">
+        <view class="timeline-dot impact-{{item.impactLevel}}"></view>
+        <view class="timeline-line"></view>
+      </view>
+
+      <view class="event-card">
+        <view class="event-meta">
+          <text class="event-vol">{{item.volumeShort}} · {{item.chapterRange}}</text>
+          <text class="event-impact">{{item.impactLevel}}</text>
+        </view>
+
+        <view class="event-title" data-id="{{item.id}}" bindtap="onOpenEventDetail">
+          {{item.title}}
+        </view>
+
+        <view class="event-quote" wx:if="{{item.quote}}">「{{item.quote}}」</view>
+        <view class="event-summary">{{item.summary}}</view>
+
+        <view class="event-group" wx:if="{{item.characters.length}}">
+          <view class="group-label">关键人物</view>
+          <view class="chip-wrap">
+            <view
+              wx:for="{{item.characters}}"
+              wx:for-item="ch"
+              wx:key="id"
+              class="link-chip char-chip"
+              data-type="character"
+              data-id="{{ch.id}}"
+              bindtap="onTapEntity"
+            >
+              {{ch.name}}
+            </view>
+          </view>
+        </view>
+
+        <view class="event-group" wx:if="{{item.guList.length}}">
+          <view class="group-label">登场蛊虫 / 仙蛊屋</view>
+          <view class="chip-wrap">
+            <view
+              wx:for="{{item.guList}}"
+              wx:for-item="g"
+              wx:key="id"
+              class="link-chip gu-chip"
+              data-type="gu"
+              data-id="{{g.id}}"
+              bindtap="onTapEntity"
+            >
+              {{g.name}}
+            </view>
+          </view>
+        </view>
+
+        <view class="event-foot" data-id="{{item.id}}" bindtap="onOpenEventDetail">
+          <text>查看破局转折与深远影响 →</text>
+        </view>
+      </view>
+    </view>
+  </view>
+  <view class="empty-state" wx:else>未检索到相关纪事。</view>
+
+  <entity-sheet visible="{{sheetVisible}}" entity="{{sheetEntity}}" bind:close="onCloseSheet" />
+</view>

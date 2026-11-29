@@ -1,0 +1,48 @@
+<view class="page-shell">
+  <view class="codex-hero">
+    <view class="hero-top">
+      <text class="hero-title">万蛊图录</text>
+      <text class="hero-count">收录 {{items.length}} / {{totalCount}}</text>
+    </view>
+    <view class="hero-sub">蛊虫 · 仙蛊屋 · 仙道/炼道/凡道杀招 · 轻触卡片翻转观详</view>
+  </view>
+
+  <view class="search-wrap">
+    <text class="search-icon">⌕</text>
+    <input class="search-input" value="{{keyword}}" placeholder="搜索蛊名、仙蛊屋、杀招、流派或典故…" placeholder-class="search-placeholder" bindinput="onSearchInput" />
+    <text wx:if="{{keyword}}" class="search-clear" bindtap="onClearSearch">清空</text>
+  </view>
+
+  <scroll-view scroll-x class="filter-scroll" enable-flex>
+    <view
+      wx:for="{{tabs}}"
+      wx:key="id"
+      class="filter-pill {{activeTab === item.id ? 'active' : ''}}"
+      data-id="{{item.id}}"
+      bindtap="onSelectTab"
+    >
+      <view wx:if="{{item.color}}" class="pill-dot tab-dot" style="background: {{item.color}};"></view>
+      <text>{{item.label}}</text>
+    </view>
+  </scroll-view>
+
+  <scroll-view scroll-x class="filter-scroll" enable-flex>
+    <view
+      wx:for="{{pathOptions}}"
+      wx:key="id"
+      class="filter-pill {{activePath === item.id ? 'active' : ''}}"
+      data-id="{{item.id}}"
+      bindtap="onSelectPath"
+    >
+      <view wx:if="{{item.id !== 'all'}}" class="pill-dot" style="background: {{item.color}};"></view>
+      <text>{{item.name}}</text>
+    </view>
+  </scroll-view>
+
+  <view class="card-grid" wx:if="{{items.length}}">
+    <view class="card-col" wx:for="{{items}}" wx:key="id">
+      <codex-card mode="gu" item="{{item}}" bind:detail="onOpenDetail" />
+    </view>
+  </view>
+  <view class="empty-state" wx:else>未觅得符合条件的蛊虫典籍，可尝试放宽流派或关键词筛选。</view>
+</view>

@@ -1,0 +1,87 @@
+{
+  "pages": [
+    "pages/gu-list/index",
+    "pages/character-list/index",
+    "pages/event-list/index",
+    "pages/graph/index",
+    "pages/renzu/index",
+    "pages/detail/index"
+  ],
+  "subpackages": [
+    {
+      "root": "subpackages/renzu",
+      "name": "renzu",
+      "pages": [
+        "pages/reader/index"
+      ]
+    },
+    {
+      "root": "subpackages/art-immortal",
+      "name": "art-immortal",
+      "pages": [
+        "pages/stub/index"
+      ]
+    },
+    {
+      "root": "subpackages/art-mortal",
+      "name": "art-mortal",
+      "pages": [
+        "pages/stub/index"
+      ]
+    },
+    {
+      "root": "subpackages/art-moves",
+      "name": "art-moves",
+      "pages": [
+        "pages/stub/index"
+      ]
+    }
+  ],
+  "preloadRule": {
+    "pages/gu-list/index": {
+      "network": "all",
+      "packages": [
+        "art-immortal",
+        "art-mortal",
+        "art-moves"
+      ]
+    }
+  },
+  "window": {
+    "navigationBarBackgroundColor": "#0D0C0A",
+    "navigationBarTitleText": "蛊界典籍",
+    "navigationBarTextStyle": "white",
+    "backgroundColor": "#0D0C0A",
+    "backgroundTextStyle": "light"
+  },
+  "tabBar": {
+    "color": "#8E816D",
+    "selectedColor": "#F0CF7E",
+    "backgroundColor": "#14120F",
+    "borderStyle": "black",
+    "list": [
+      {
+        "pagePath": "pages/gu-list/index",
+        "text": "万蛊"
+      },
+      {
+        "pagePath": "pages/character-list/index",
+        "text": "群像"
+      },
+      {
+        "pagePath": "pages/event-list/index",
+        "text": "纪事"
+      },
+      {
+        "pagePath": "pages/graph/index",
+        "text": "星图"
+      },
+      {
+        "pagePath": "pages/renzu/index",
+        "text": "人祖"
+      }
+    ]
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json"
+}

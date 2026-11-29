@@ -1,0 +1,49 @@
+{
+  "appid": "touristappid",
+  "projectname": "蛊界典籍",
+  "description": "蛊真人主题玄墨金箔典藏卡片小程序：万蛊图录、五域群像、编年纪事、宿命星图与人祖传",
+  "compileType": "miniprogram",
+  "libVersion": "3.4.0",
+  "setting": {
+    "es6": true,
+    "enhance": true,
+    "minified": true,
+    "urlCheck": false,
+    "postcss": true,
+    "compileWorklet": false,
+    "uglifyFileName": false,
+    "uploadWithSourceMap": true,
+    "packNpmManually": false,
+    "packNpmRelationList": [],
+    "minifyWXSS": true,
+    "minifyWXML": true,
+    "disableUseStrict": false,
+    "babelSetting": {
+      "ignore": [],
+      "disablePlugins": [],
+      "outputPath": ""
+    }
+  },
+  "packOptions": {
+    "ignore": [
+      { "value": "preview.html", "type": "file" },
+      { "value": "README.md", "type": "file" },
+      { "value": "LICENSE", "type": "file" },
+      { "value": ".gitignore", "type": "file" },
+      { "value": "web", "type": "folder" },
+      { "value": "scripts", "type": "folder" },
+      { "value": "tests", "type": "folder" },
+      { "value": "docs", "type": "folder" },
+      { "value": "dist-web", "type": "folder" },
+      { "value": "dist-web.zip", "type": "file" },
+      { "value": "assets/concepts", "type": "folder" },
+      { "value": "assets/gu/STYLE_BIBLE.md", "type": "file" }
+    ],
+    "include": []
+  },
+  "condition": {},
+  "editorSetting": {
+    "tabIndent": "insertSpaces",
+    "tabSize": 2
+  }
+}

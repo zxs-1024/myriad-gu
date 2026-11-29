@@ -1,0 +1,117 @@
+<view class="card-scene {{flipped ? 'is-flipped' : ''}} tier-{{item.rankTier}}" bindtap="toggleFlip">
+  <view class="card-inner">
+    <!-- 正面：玄墨金箔藏卡 -->
+    <view class="card-face card-front" style="border-color: {{item.rankBorder || '#575046'}};">
+      <view class="corner corner-tl"></view>
+      <view class="corner corner-tr"></view>
+      <view class="corner corner-bl"></view>
+      <view class="corner corner-br"></view>
+
+      <view class="front-header">
+        <view class="rank-seal" style="color: {{item.rankColor}}; border-color: {{item.rankBorder}};">
+          {{item.rankLabel}}
+        </view>
+        <view class="path-stamp" style="color: {{item.pathColor}}; border-color: {{item.pathColor}};">
+          {{mode === 'gu' ? item.pathShort : item.regionName}}
+        </view>
+      </view>
+
+      <view class="sigil-stage {{item.image ? 'has-art' : ''}}">
+        <view class="sigil-halo" style="background: {{item.pathGlow || 'rgba(217,182,107,0.18)'}};"></view>
+        <view class="art-frame" wx:if="{{item.image}}" style="border-color: {{item.rankBorder || '#87653A'}};">
+          <image class="art-img" src="{{item.image}}" mode="aspectFill" lazy-load="{{true}}" />
+          <view class="art-frame-gloss"></view>
+          <view class="art-zoom-badge" catchtap="onPreviewImage">⤢ 大图</view>
+        </view>
+        <image wx:else class="sigil-img" src="{{item.sigilUri}}" mode="aspectFit" />
+      </view>
+
+      <view class="card-name">{{item.name}}</view>
+
+      <view class="card-subline card-subline-gu" wx:if="{{mode === 'gu'}}">
+        <text
+          class="cat-pill"
+          style="color: {{item.categoryColor || '#E8D5A8'}}; background: {{item.categoryBg || 'rgba(217,182,107,0.14)'}}; border-color: {{item.categoryBorder || 'rgba(217,182,107,0.42)'}};"
+        >{{item.guKindLabel || item.categoryName}}</text>
+        <text
+          wx:if="{{item.originShort || item.originName}}"
+          class="origin-pill"
+          style="color: {{item.originColor || '#D9B66B'}}; background: {{item.originBg || 'rgba(217,182,107,0.12)'}}; border-color: {{item.originBorder || 'rgba(217,182,107,0.36)'}};"
+        >{{item.originShort || item.originName}}</text>
+        <text class="path-label" style="color: {{item.pathColor}};">{{item.pathName}}</text>
+      </view>
+      <view class="card-subline" wx:else>
+        <text style="color: {{item.pathColor}};">{{item.aliases && item.aliases.length ? item.aliases[0] : item.faction}}</text>
+      </view>
+
+      <view class="card-epithet">
+        {{mode === 'gu' ? item.epithet : item.quote}}
+      </view>
+
+      <view class="flip-hint">轻触翻面 · 观其详录</view>
+    </view>
+
+    <!-- 背面：简录与跳转 -->
+    <view class="card-face card-back" style="border-color: {{item.rankBorder || '#87653A'}};">
+      <view class="back-header">
+        <text class="back-name">{{item.name}}</text>
+        <text class="back-rank" style="color: {{item.rankColor}};">{{item.rankLabel}}</text>
+      </view>
+
+      <block wx:if="{{mode === 'gu'}}">
+        <view class="back-cat-row">
+          <text
+            class="cat-pill cat-pill-sm"
+            style="color: {{item.categoryColor || '#E8D5A8'}}; background: {{item.categoryBg || 'rgba(217,182,107,0.14)'}}; border-color: {{item.categoryBorder || 'rgba(217,182,107,0.42)'}};"
+          >{{item.guKindLabel || item.categoryName}}</text>
+          <text class="back-path" style="color: {{item.pathColor}};">{{item.pathName}}</text>
+        </view>
+        <view class="back-block">
+          <view class="back-label">效用机理</view>
+          <view class="back-text clamp-3">{{item.effect}}</view>
+        </view>
+        <view class="back-block back-recipe-block" wx:if="{{item.recipe || item.originName}}">
+          <view class="back-label-row">
+            <text class="back-label">来源 · 蛊方/构筑</text>
+            <text
+              wx:if="{{item.originName || item.originShort}}"
+              class="origin-pill origin-pill-xs"
+              style="color: {{item.originColor || '#D9B66B'}}; background: {{item.originBg || 'rgba(217,182,107,0.12)'}}; border-color: {{item.originBorder || 'rgba(217,182,107,0.36)'}};"
+            >{{item.originName || item.originShort}}</text>
+          </view>
+          <view class="back-text clamp-2">{{item.recipe || item.refinement}}</view>
+        </view>
+        <view class="back-block">
+          <view class="back-label">食粮消耗</view>
+          <view class="back-text clamp-1">{{item.food}}</view>
+        </view>
+        <view class="back-meta">
+          <text>关联人物 {{item.ownerIds ? item.ownerIds.length : 0}}</text>
+          <text>·</text>
+          <text>关联纪事 {{item.eventIds ? item.eventIds.length : 0}}</text>
+        </view>
+      </block>
+
+      <block wx:else>
+        <view class="back-block">
+          <view class="back-label">势力与流派</view>
+          <view class="back-text single-line">{{item.faction}} · {{item.attainment}}</view>
+        </view>
+        <view class="back-block">
+          <view class="back-label">生平简传</view>
+          <view class="back-text">{{item.biography}}</view>
+        </view>
+        <view class="back-meta">
+          <text>代表蛊虫 {{item.signatureGuIds ? item.signatureGuIds.length : 0}}</text>
+          <text>·</text>
+          <text>关联纪事 {{item.eventIds ? item.eventIds.length : 0}}</text>
+        </view>
+      </block>
+
+      <view class="back-actions">
+        <view class="action-primary" catchtap="onOpenDetail">展开卷宗</view>
+        <view class="action-ghost" wx:if="{{mode === 'character'}}" catchtap="onJumpGraph">星图定位</view>
+      </view>
+    </view>
+  </view>
+</view>

@@ -1,0 +1,94 @@
+<view class="graph-page">
+  <view class="graph-top">
+    <scroll-view scroll-x class="preset-bar" enable-flex>
+      <view
+        wx:for="{{presets}}"
+        wx:key="id"
+        class="filter-pill {{activePresetId === item.id ? 'active' : ''}}"
+        data-id="{{item.id}}"
+        bindtap="onSelectPreset"
+      >
+        {{item.name}}
+      </view>
+    </scroll-view>
+
+    <scroll-view scroll-x class="rel-bar" enable-flex>
+      <view
+        wx:for="{{relationTypes}}"
+        wx:key="id"
+        class="rel-chip {{activeRelType === item.id ? 'active' : ''}}"
+        data-id="{{item.id}}"
+        bindtap="onSelectRelType"
+      >
+        <view class="rel-dot" style="background: {{item.color}};"></view>
+        <text>{{item.name}}</text>
+      </view>
+    </scroll-view>
+
+    <view class="graph-sub">
+      <text>{{activePresetDesc}}</text>
+      <text class="graph-stat">{{nodeCount}}人 · {{edgeCount}}脉</text>
+    </view>
+  </view>
+
+  <view class="canvas-stage">
+    <canvas
+      type="2d"
+      id="relationCanvas"
+      class="graph-canvas"
+      bindtouchstart="onTouchStart"
+      bindtouchmove="onTouchMove"
+      bindtouchend="onTouchEnd"
+    />
+
+    <view class="float-controls">
+      <view class="ctrl-btn" bindtap="onZoomIn">＋</view>
+      <view class="ctrl-btn" bindtap="onZoomOut">－</view>
+      <view class="ctrl-btn ctrl-reset" bindtap="onResetView">归中</view>
+    </view>
+
+    <view class="canvas-hint" wx:if="{{!selectedNode && !selectedEdge}}">
+      拖拽画布 / 双指缩放 / 点击节点或连线查看宿命脉络
+    </view>
+
+    <!-- 选中人物浮卡 -->
+    <view class="info-card" wx:if="{{selectedNode}}">
+      <view class="info-head">
+        <view>
+          <text class="info-name">{{selectedNode.name}}</text>
+          <text class="info-badge" style="color: {{selectedNode.rankColor}};">{{selectedNode.rankLabel}}</text>
+        </view>
+        <text class="info-close" bindtap="onCloseCard">✕</text>
+      </view>
+      <view class="info-sub">{{selectedNode.faction}} · {{selectedNode.attainment}}</view>
+      <view class="info-desc">{{selectedNode.biography}}</view>
+      <view class="info-foot">
+        <text class="info-rel-cnt">关联宿命 {{selectedNode.relations.length}} 条</text>
+        <view class="gold-btn mini-btn" bindtap="onOpenSelectedDetail">查看完整卷宗</view>
+      </view>
+    </view>
+
+    <!-- 选中连线浮卡 -->
+    <view class="info-card" wx:elif="{{selectedEdge}}">
+      <view class="info-head">
+        <view>
+          <text class="info-name">{{selectedEdge.sourceName}} ↔ {{selectedEdge.targetName}}</text>
+          <text class="info-badge" style="color: {{selectedEdge.color}};">{{selectedEdge.label}}</text>
+        </view>
+        <text class="info-close" bindtap="onCloseCard">✕</text>
+      </view>
+      <view class="info-desc">{{selectedEdge.description}}</view>
+      <view class="edge-events" wx:if="{{selectedEdge.events && selectedEdge.events.length}}">
+        <view
+          wx:for="{{selectedEdge.events}}"
+          wx:key="id"
+          class="link-chip event-chip"
+          data-id="{{item.id}}"
+          bindtap="onOpenEdgeEvent"
+        >
+          关联纪事：{{item.title}}
+        </view>
+      </view>
+    </view>
+  </view>
+</view>

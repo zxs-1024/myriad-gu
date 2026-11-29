@@ -1,0 +1,47 @@
+<view class="page-shell">
+  <view class="codex-hero">
+    <view class="hero-top">
+      <text class="hero-title">五域群像</text>
+      <text class="hero-count">收录 {{items.length}} / {{totalCount}}</text>
+    </view>
+    <view class="hero-sub">十大尊者 · 五域大能 · 人祖十绝体 · 翻卡可直达宿命星图定位</view>
+  </view>
+
+  <view class="search-wrap">
+    <text class="search-icon">⌕</text>
+    <input class="search-input" value="{{keyword}}" placeholder="搜索名号、尊号、势力或经典语录…" placeholder-class="search-placeholder" bindinput="onSearchInput" />
+    <text wx:if="{{keyword}}" class="search-clear" bindtap="onClearSearch">清空</text>
+  </view>
+
+  <scroll-view scroll-x class="filter-scroll" enable-flex>
+    <view
+      wx:for="{{tiers}}"
+      wx:key="id"
+      class="filter-pill {{activeTier === item.id ? 'active' : ''}}"
+      data-id="{{item.id}}"
+      bindtap="onSelectTier"
+    >
+      {{item.label}}
+    </view>
+  </scroll-view>
+
+  <scroll-view scroll-x class="filter-scroll" enable-flex>
+    <view
+      wx:for="{{regions}}"
+      wx:key="id"
+      class="filter-pill {{activeRegion === item.id ? 'active' : ''}}"
+      data-id="{{item.id}}"
+      bindtap="onSelectRegion"
+    >
+      <view wx:if="{{item.id !== 'all'}}" class="pill-dot" style="background: {{item.color}};"></view>
+      <text>{{item.name}}</text>
+    </view>
+  </scroll-view>
+
+  <view class="card-grid" wx:if="{{items.length}}">
+    <view class="card-col" wx:for="{{items}}" wx:key="id">
+      <codex-card mode="character" item="{{item}}" bind:detail="onOpenDetail" bind:graph="onJumpGraph" />
+    </view>
+  </view>
+  <view class="empty-state" wx:else>未觅得符合条件的人物卷宗。</view>
+</view>

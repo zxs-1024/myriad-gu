@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>智慧蛊 · 四套典藏美术方案对比 | 蛊界典籍</title>
+  <style>
+    :root {
+      --bg-ink: #0d0c0a;
+      --bg-panel: #161310;
+      --bg-card: #191613;
+      --bg-card-deep: #110e0a;
+      --border-dim: rgba(217, 182, 107, 0.22);
+      --border-gold: rgba(217, 182, 107, 0.52);
+      --gold-soft: #d9b66b;
+      --gold-bright: #f6dc95;
+      --gold-muted: #9b8e7a;
+      --text-main: #efe7d8;
+      --text-sub: #c6b9a3;
+      --wisdom-tint: #f3c86a;
+      --serif: "Songti SC", "STSong", "Noto Serif SC", Georgia, serif;
+      --sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      background:
+        radial-gradient(circle at 50% 0%, rgba(217, 182, 107, 0.11), transparent 46%),
+        radial-gradient(circle at 85% 90%, rgba(217, 182, 107, 0.05), transparent 40%),
+        var(--bg-ink);
+      color: var(--text-main);
+      font-family: var(--sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .page-shell {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 28px 22px 64px;
+    }
+
+    /* 顶部卷首 */
+    .hero-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 18px;
+      padding: 22px 26px;
+      border-radius: 18px;
+      background: linear-gradient(155deg, rgba(36, 29, 20, 0.94), rgba(18, 15, 11, 0.96));
+      border: 1px solid var(--border-gold);
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.56);
+      margin-bottom: 24px;
+    }
+
+    .hero-left {
+      max-width: 780px;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      letter-spacing: 2px;
+      color: var(--gold-soft);
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(217, 182, 107, 0.34);
+      background: rgba(217, 182, 107, 0.08);
+      margin-bottom: 10px;
+    }
+
+    .hero-title {
+      margin: 0;
+      font-family: var(--serif);
+      font-size: 28px;
+      font-weight: 700;
+      letter-spacing: 3px;
+      color: var(--gold-bright);
+    }
+
+    .hero-desc {
+      margin: 8px 0 0;
+      font-size: 13.5px;
+      line-height: 1.68;
+      color: var(--text-sub);
+    }
+
+    .hero-desc strong {
+      color: var(--gold-bright);
+      font-weight: 600;
+    }
+
+    .hero-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .ctrl-btn {
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 12.5px;
+      cursor: pointer;
+      border: 1px solid rgba(217, 182, 107, 0.42);
+      background: rgba(217, 182, 107, 0.09);
+      color: var(--gold-bright);
+      transition: all 0.2s ease;
+    }
+
+    .ctrl-btn:hover,
+    .ctrl-btn.active {
+      background: linear-gradient(135deg, #f3d68d, #c69a47);
+      color: #16130e;
+      font-weight: 600;
+      border-color: #f3d68d;
+    }
+
+    /* 四方案并排对比网格 */
+    .schemes-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 20px;
+      align-items: stretch;
+    }
+
+    @media (max-width: 1220px) {
+      .schemes-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 680px) {
+      .schemes-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .scheme-column {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      padding: 16px;
+      border-radius: 18px;
+      background: rgba(22, 19, 16, 0.86);
+      border: 1px solid var(--border-dim);
+      transition: border-color 0.24s ease, transform 0.24s ease, box-shadow 0.24s ease;
+    }
+
+    .scheme-column:hover {
+      border-color: var(--border-gold);
+      transform: translateY(-2px);
+      box-shadow: 0 18px 36px rgba(0, 0, 0, 0.5);
+    }
+
+    .scheme-column.is-picked {
+      border-color: var(--gold-bright);
+      box-shadow: 0 0 0 1px rgba(246, 220, 149, 0.4), 0 20px 44px rgba(217, 182, 107, 0.16);
+    }
+
+    .scheme-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .scheme-code {
+      font-family: var(--serif);
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--gold-bright);
+      letter-spacing: 1px;
+    }
+
+    .scheme-tag {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      border: 1px solid rgba(217, 182, 107, 0.36);
+      color: var(--gold-soft);
+      background: rgba(217, 182, 107, 0.08);
+      white-space: nowrap;
+    }
+
+    /* 仿真玄墨鎏金《智慧蛊》典藏卡框 */
+    .codex-card {
+      position: relative;
+      border-radius: 16px;
+      border: 1.5px solid rgba(232, 189, 86, 0.56);
+      background: linear-gradient(165deg, #2e2415 0%, #191613 54%, #100d0a 100%);
+      padding: 13px;
+      display: flex;
+      flex-direction: column;
+      box-shadow:
+        inset 0 1px 0 rgba(246, 220, 149, 0.22),
+        0 14px 30px rgba(0, 0, 0, 0.62);
+      overflow: hidden;
+    }
+
+    .codex-card::before {
+      content: "";
+      position: absolute;
+      inset: 6px;
+      border-radius: 11px;
+      border: 1px solid rgba(217, 182, 107, 0.16);
+      pointer-events: none;
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 10px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .rank-seal {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 6px;
+      border: 1px solid rgba(246, 220, 149, 0.52);
+      color: var(--gold-bright);
+      background: rgba(13, 12, 10, 0.78);
+    }
+
+    .kind-pill {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      border: 1px solid rgba(217, 182, 107, 0.42);
+      color: #e8d5a8;
+      background: rgba(217, 182, 107, 0.14);
+    }
+
+    .art-frame {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #0d0c0a;
+      border: 1px solid rgba(217, 182, 107, 0.34);
+      cursor: zoom-in;
+      box-shadow: inset 0 0 28px rgba(0, 0, 0, 0.75);
+    }
+
+    body.mode-compact .art-frame {
+      aspect-ratio: 4 / 3;
+    }
+
+    .art-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform 0.42s cubic-bezier(0.22, 0.61, 0.36, 1);
+    }
+
+    .art-frame:hover img {
+      transform: scale(1.04);
+    }
+
+    .art-vignette {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 50% 48%, transparent 56%, rgba(13, 12, 10, 0.56) 100%);
+      pointer-events: none;
+    }
+
+    .zoom-hint {
+      position: absolute;
+      right: 8px;
+      bottom: 8px;
+      font-size: 10.5px;
+      padding: 3px 7px;
+      border-radius: 6px;
+      background: rgba(13, 12, 10, 0.78);
+      border: 1px solid rgba(217, 182, 107, 0.32);
+      color: var(--gold-soft);
+      opacity: 0;
+      transition: opacity 0.2s ease;
+      pointer-events: none;
+    }
+
+    .art-frame:hover .zoom-hint {
+      opacity: 1;
+    }
+
+    .card-meta {
+      text-align: center;
+      margin-top: 11px;
+      position: relative;
+      z-index: 2;
+    }
+
+    .card-name {
+      font-family: var(--serif);
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 2px;
+      color: #f6edd9;
+    }
+
+    .card-path {
+      margin-top: 3px;
+      font-size: 12px;
+      color: var(--gold-soft);
+    }
+
+    .card-epithet {
+      margin: 8px 0 0;
+      font-size: 12px;
+      line-height: 1.55;
+      color: #bfb29d;
+    }
+
+    .card-footer-tags {
+      display: flex;
+      justify-content: center;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 10px;
+      padding-top: 9px;
+      border-top: 1px solid rgba(217, 182, 107, 0.16);
+    }
+
+    .mini-tag {
+      font-size: 10.5px;
+      color: var(--gold-muted);
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(13, 12, 10, 0.66);
+      border: 1px solid rgba(217, 182, 107, 0.18);
+    }
+
+    /* 方案评析面板 */
+    .analysis-box {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+      padding-top: 4px;
+    }
+
+    .style-subtitle {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-main);
+      line-height: 1.45;
+    }
+
+    .spec-block {
+      background: rgba(13, 12, 10, 0.56);
+      border: 1px solid rgba(217, 182, 107, 0.14);
+      border-radius: 10px;
+      padding: 10px 11px;
+      font-size: 12px;
+      line-height: 1.58;
+      color: var(--text-sub);
+    }
+
+    .spec-label {
+      display: block;
+      font-size: 11px;
+      letter-spacing: 1px;
+      color: var(--gold-soft);
+      margin-bottom: 4px;
+      font-weight: 600;
+    }
+
+    .spec-block ul {
+      margin: 0;
+      padding-left: 16px;
+    }
+
+    .spec-block li {
+      margin-bottom: 3px;
+    }
+
+    .spec-block li:last-child {
+      margin-bottom: 0;
+    }
+
+    .pick-btn {
+      margin-top: auto;
+      width: 100%;
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid rgba(217, 182, 107, 0.42);
+      background: rgba(217, 182, 107, 0.08);
+      color: var(--gold-bright);
+      font-size: 12.5px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .pick-btn:hover,
+    .scheme-column.is-picked .pick-btn {
+      background: linear-gradient(135deg, #f3d68d, #c69a47);
+      color: #16130e;
+      font-weight: 700;
+      border-color: #f3d68d;
+    }
+
+    /* 底部横向评估矩阵 */
+    .matrix-card {
+      margin-top: 26px;
+      border-radius: 16px;
+      background: rgba(22, 19, 16, 0.9);
+      border: 1px solid var(--border-dim);
+      padding: 18px 20px;
+      overflow-x: auto;
+    }
+
+    .matrix-title {
+      margin: 0 0 12px;
+      font-family: var(--serif);
+      font-size: 18px;
+      color: var(--gold-bright);
+      letter-spacing: 2px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 760px;
+      font-size: 12.5px;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 10px 12px;
+      border-bottom: 1px solid rgba(217, 182, 107, 0.14);
+      vertical-align: top;
+    }
+
+    th {
+      color: var(--gold-soft);
+      font-weight: 600;
+      background: rgba(13, 12, 10, 0.54);
+    }
+
+    td {
+      color: var(--text-sub);
+      line-height: 1.55;
+    }
+
+    /* 大图灯箱 */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: rgba(8, 7, 6, 0.9);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .lightbox.open {
+      display: flex;
+    }
+
+    .lightbox-inner {
+      max-width: 720px;
+      width: 100%;
+      background: #161310;
+      border: 1px solid var(--border-gold);
+      border-radius: 18px;
+      padding: 16px;
+      box-shadow: 0 28px 72px rgba(0, 0, 0, 0.8);
+    }
+
+    .lightbox-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .lightbox-title {
+      font-family: var(--serif);
+      font-size: 18px;
+      color: var(--gold-bright);
+    }
+
+    .lightbox-close {
+      border: 1px solid rgba(217, 182, 107, 0.4);
+      background: rgba(217, 182, 107, 0.1);
+      color: var(--gold-bright);
+      border-radius: 8px;
+      padding: 5px 11px;
+      cursor: pointer;
+    }
+
+    .lightbox-img {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      object-fit: contain;
+      border-radius: 12px;
+      background: #0d0c0a;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <div class="page-shell">
+    <header class="hero-header">
+      <div class="hero-left">
+        <div class="eyebrow">蛊界典籍 · 视觉风格定调评审</div>
+        <h1 class="hero-title">智慧蛊 · 四套典藏美术方案对比</h1>
+        <p class="hero-desc">
+          原著考据设定：<strong>九转智道仙蛊</strong> —「拳头大小的金褐甲虫，背壳流转璀璨智慧光晕」。以下四套 1:1 概念原图均严格按玄墨鎏金（<code>#0D0C0A</code> / <code>#191613</code> / <code>#D9B66B</code>）典籍卡面规范制作，无内置文字水印，可直接对比选定全图鉴统一画风。
+        </p>
+      </div>
+      <div class="hero-controls">
+        <button class="ctrl-btn active" id="ratioSquareBtn" type="button">1:1 典藏方画框</button>
+        <button class="ctrl-btn" id="ratioCompactBtn" type="button">4:3 列表卡片预览</button>
+      </div>
+    </header>
+
+    <main class="schemes-grid" id="schemesGrid">
+      <!-- 方案 A -->
+      <article class="scheme-column" data-scheme="A">
+        <div class="scheme-head">
+          <span class="scheme-code">方案 A · 玄墨工笔</span>
+          <span class="scheme-tag">博物手绘风</span>
+        </div>
+
+        <div class="codex-card">
+          <div class="card-top">
+            <span class="rank-seal">九转 · 智道</span>
+            <span class="kind-pill">九转尊蛊</span>
+          </div>
+          <div class="art-frame" data-src="./scheme-a-gongbi.png" data-title="方案 A：玄墨工笔·博物手绘风">
+            <img src="./scheme-a-gongbi.png" alt="方案 A 智慧蛊 玄墨工笔博物手绘风" />
+            <div class="art-vignette"></div>
+            <span class="zoom-hint">点击放大</span>
+          </div>
+          <div class="card-meta">
+            <div class="card-name">智慧蛊</div>
+            <div class="card-path">智道 · 人祖传核心仙蛊</div>
+            <p class="card-epithet">智慧之光灼人寿元，亦照破万古迷雾。</p>
+          </div>
+          <div class="card-footer-tags">
+            <span class="mini-tag">九转</span>
+            <span class="mini-tag">智道</span>
+            <span class="mini-tag">推演核心</span>
+          </div>
+        </div>
+
+        <div class="analysis-box">
+          <div class="style-subtitle">暗玄宣纸底 · 明清古籍博物重彩工笔 · 烫金流光纹</div>
+          <div class="spec-block">
+            <span class="spec-label">优势与亮点</span>
+            <ul>
+              <li>与「蛊界典籍 / 万蛊图录」古籍感契合度最高，天然融入玄墨鎏金 UI。</li>
+              <li>工笔铁线描 + 矿物重彩层次细腻，批量扩充百只蛊虫时风格极易统一。</li>
+            </ul>
+          </div>
+          <div class="spec-block">
+            <span class="spec-label">潜在取舍</span>
+            <ul>
+              <li>视觉冲击力偏雅致克制，相对卡牌原画风略少「爆裂光效」的爽感。</li>
+            </ul>
+          </div>
+          <div class="spec-block">
+            <span class="spec-label">适配卡面气质</span>
+            东方博物古籍、宗门藏经阁手卷、高雅收藏图鉴。
+          </div>
+          <button class="pick-btn" type="button">标记倾向方案 A</button>
+        </div>
+      </article>
+
+      <!-- 方案 B -->
+      <article class="scheme-column" data-scheme="B">
+        <div class="scheme-head">
+          <span class="scheme-code">方案 B · 写实微距</span>
+          <span class="scheme-tag">琥珀鎏金标本风</span>
+        </div>
+
+        <div class="codex-card">
+          <div class="card-top">
+            <span class="rank-seal">九转 · 智道</span>
+            <span class="kind-pill">九转尊蛊</span>
+          </div>
+          <div class="art-frame" data-src="./scheme-b-macro.png" data-title="方案 B：写实微距·琥珀鎏金标本风">
+            <img src="./scheme-b-macro.png" alt="方案 B 智慧蛊 写实微距琥珀鎏金标本风" />
+            <div class="art-vignette"></div>
+            <span class="zoom-hint">点击放大</span>
+          </div>
+          <div class="card-meta">
+            <div class="card-name">智慧蛊</div>
+            <div class="card-path">智道 · 人祖传核心仙蛊</div>
+            <p class="card-epithet">智慧之光灼人寿元，亦照破万古迷雾。</p>
+          </div>
+          <div class="card-footer-tags">
+            <span class="mini-tag">九转</span>
+            <span class="mini-tag">智道</span>
+            <span class="mini-tag">推演核心</span>
+          </div>
+        </div>
+
+        <div class="analysis-box">
+          <div class="style-subtitle">暗调影棚微距摄影 · 真实金属鞘翅 · 琥珀流光景深</div>
+          <div class="spec-block">
+            <span class="spec-label">优势与亮点</span>
+            <ul>
+              <li>真实甲壳质感 + 缝隙发光极具「活体灵虫」临场感，辨识度极强。</li>
+              <li>黑底影棚打光干净利落，在手机小尺寸卡片上依然轮廓锐利。</li>
+            </ul>
+          </div>
+          <div class="spec-block">
+            <span class="spec-label">潜在取舍</span>
+            <ul>
+              <li>对非生物形态条目（如仙蛊屋、仙道杀招）跨品类统一需要额外材质过渡。</li>
+            </ul>
+          </div>
+          <div class="spec-block">
+            <span class="spec-label">适配卡面气质</span>
+            自然博物馆珍稀标本库、暗黑奇幻生物图鉴、高写实沉浸感。
+          </div>
+          <button class="pick-btn" type="button">标记倾向方案 B</button>
+        </div>
+      </article>
+
+      <!-- 方案 C -->
+      <article class="scheme-column" data-scheme="C">
+        <div class="scheme-head">
+          <span class="scheme-code">方案 C · 暗黑仙侠</span>
+          <span class="scheme-tag">典藏卡牌原画风</span>
+        </div>
+
+        <div class="codex-card">
+          <div class="card-top">
+            <span class="rank-seal">九转 · 智道</span>
+            <span class="kind-pill">九转尊蛊</span>
+          </div>
+          <div class="art-frame" data-src="./scheme-c-cardart.png" data-title="方案 C：暗黑仙侠·典藏卡牌原画风">
+            <img src="./scheme-c-cardart.png" alt="方案 C 智慧蛊 暗黑仙侠典藏卡牌原画风" />
+            <div class="art-vignette"></div>
+            <span class="zoom-hint">点击放大</span>
+          </div>
+          <div class="card-meta">
+            <div class="card-name">智慧蛊</div>
+            <div class="card-path">智道 · 人祖传核心仙蛊</div>
+            <p class="card-epithet">智慧之光灼人寿元，亦照破万古迷雾。</p>
+          </div>
+          <div class="card-footer-tags">
+            <span class="mini-tag">九转</span>
+            <span class="mini-tag">智道</span>
+            <span class="mini-tag">推演核心</span>
+          </div>
+        </div>
+
+        <div class="analysis-box">
+          <div class="style-subtitle">东方暗黑奇幻 TCG 级原画 · 幽暗星芒与璀璨九转光环</div>
+          <div class="spec-block">
+            <span class="spec-label">优势与亮点</span>
+            <ul>
+              <li>戏剧光影与史诗压迫感拉满，九转尊蛊的「至高神辉」一眼可见。</li>
+              <li>最容易兼容全图鉴多形态（蛊虫、仙蛊屋、仙道/炼道/凡道杀招都能驾驭）。</li>
+            </ul>
+          </div>
+          <div class="spec-block">
+            <span class="spec-label">潜在取舍</span>
+            <ul>
+              <li>光效浓郁时需控制亮度上限，避免高转与低转凡蛊在列表页抢眼打架。</li>
+            </ul>
+          </div>
+          <div class="spec-block">
+            <span class="spec-label">适配卡面气质</span>
+            顶级集换卡牌（TCG）、仙侠史诗藏品、强视觉冲击与分享传播。
+          </div>
+          <button class="pick-btn" type="button">标记倾向方案 C</button>
+        </div>
+      </article>
+
+      <!-- 方案 D -->
+      <article class="scheme-column" data-scheme="D">
+        <div class="scheme-head">
+          <span class="scheme-code">方案 D · 玉雕古器</span>
+          <span class="scheme-tag">鎏金错金法器风</span>
+        </div>
+
+        <div class="codex-card">
+          <div class="card-top">
+            <span class="rank-seal">九转 · 智道</span>
+            <span class="kind-pill">九转尊蛊</span>
+          </div>
+          <div class="art-frame" data-src="./scheme-d-jade.png" data-title="方案 D：玉雕古器·鎏金错金法器风">
+            <img src="./scheme-d-jade.png" alt="方案 D 智慧蛊 玉雕古器鎏金错金法器风" />
+            <div class="art-vignette"></div>
+            <span class="zoom-hint">点击放大</span>
+          </div>
+          <div class="card-meta">
+            <div class="card-name">智慧蛊</div>
+            <div class="card-path">智道 · 人祖传核心仙蛊</div>
+            <p class="card-epithet">智慧之光灼人寿元，亦照破万古迷雾。</p>
+          </div>
+          <div class="card-footer-tags">
+            <span class="mini-tag">九转</span>
+            <span class="mini-tag">智道</span>
+            <span class="mini-tag">推演核心</span>
+          </div>
+        </div>
+
+        <div class="analysis-box">
+          <div class="style-subtitle">古玉金褐玛瑙 · 战汉错金银工艺 · 镶嵌星宿智慧纹</div>
+          <div class="spec-block">
+            <span class="spec-label">优势与亮点</span>
+            <ul>
+              <li>极高辨识度的国风奢侈文物感，玉石通透与错金星纹独树一帜。</li>
+              <li>天然弱化昆虫恐惧感（对大众微信小游戏用户非常友好），高级感突出。</li>
+            </ul>
+          </div>
+          <div class="spec-block">
+            <span class="spec-label">潜在取舍</span>
+            <ul>
+              <li>偏静态「法器雕件」质感，动态生命力相比方案 B / C 略收敛。</li>
+            </ul>
+          </div>
+          <div class="spec-block">
+            <span class="spec-label">适配卡面气质</span>
+            故宫文物秘宝、上古天庭法器谱录、极简奢华东方美学。
+          </div>
+          <button class="pick-btn" type="button">标记倾向方案 D</button>
+        </div>
+      </article>
+    </main>
+
+    <section class="matrix-card">
+      <h2 class="matrix-title">全图鉴量产适配度速查</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>方案</th>
+            <th>画面语言</th>
+            <th>九转尊蛊气场</th>
+            <th>兼容仙蛊屋 / 杀招</th>
+            <th>小图缩略清晰度</th>
+            <th>最适合的产品定位</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>方案 A · 玄墨工笔</strong></td>
+            <td>暗宣纸重彩工笔 + 烫金线描</td>
+            <td>雅致古朴、宗师典藏</td>
+            <td>★★★★☆（古籍插图统一性强）</td>
+            <td>★★★★☆</td>
+            <td>「万蛊古籍博物志」文化典藏风</td>
+          </tr>
+          <tr>
+            <td><strong>方案 B · 写实微距</strong></td>
+            <td>影棚微距摄影 + 琥珀流光</td>
+            <td>真实神秘、活体质感</td>
+            <td>★★★☆☆（非虫类需转材质）</td>
+            <td>★★★★★</td>
+            <td>「奇虫异兽标本馆」写实探索风</td>
+          </tr>
+          <tr>
+            <td><strong>方案 C · 暗黑仙侠</strong></td>
+            <td>顶级 TCG 原画 + 戏剧星芒</td>
+            <td>史诗拉满、视觉爆点</td>
+            <td>★★★★★（全品类无缝通吃）</td>
+            <td>★★★★★</td>
+            <td>「九转仙尊藏卡」高传播卡牌风</td>
+          </tr>
+          <tr>
+            <td><strong>方案 D · 玉雕古器</strong></td>
+            <td>古玉玛瑙 + 错金银星纹</td>
+            <td>贵气庄严、大众友好</td>
+            <td>★★★★☆（器物/阵盘极出彩）</td>
+            <td>★★★★☆</td>
+            <td>「天庭秘宝法器录」轻奢国潮风</td>
+          </tr>
+        </tbody>
+      </table>
+    </section>
+  </div>
+
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true">
+    <div class="lightbox-inner">
+      <div class="lightbox-top">
+        <div class="lightbox-title" id="lightboxTitle">原图预览</div>
+        <button class="lightbox-close" id="lightboxClose" type="button">关闭 ✕</button>
+      </div>
+      <img class="lightbox-img" id="lightboxImg" src="" alt="原图大图预览" />
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const ratioSquareBtn = document.getElementById('ratioSquareBtn');
+      const ratioCompactBtn = document.getElementById('ratioCompactBtn');
+      const lightbox = document.getElementById('lightbox');
+      const lightboxImg = document.getElementById('lightboxImg');
+      const lightboxTitle = document.getElementById('lightboxTitle');
+      const lightboxClose = document.getElementById('lightboxClose');
+
+      ratioSquareBtn.addEventListener('click', () => {
+        document.body.classList.remove('mode-compact');
+        ratioSquareBtn.classList.add('active');
+        ratioCompactBtn.classList.remove('active');
+      });
+
+      ratioCompactBtn.addEventListener('click', () => {
+        document.body.classList.add('mode-compact');
+        ratioCompactBtn.classList.add('active');
+        ratioSquareBtn.classList.remove('active');
+      });
+
+      document.querySelectorAll('.art-frame').forEach((frame) => {
+        frame.addEventListener('click', () => {
+          lightboxImg.src = frame.dataset.src;
+          lightboxTitle.textContent = frame.dataset.title;
+          lightbox.classList.add('open');
+        });
+      });
+
+      const closeLightbox = () => lightbox.classList.remove('open');
+      lightboxClose.addEventListener('click', closeLightbox);
+      lightbox.addEventListener('click', (e) => {
+        if (e.target === lightbox) closeLightbox();
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeLightbox();
+      });
+
+      document.querySelectorAll('.scheme-column').forEach((col) => {
+        const btn = col.querySelector('.pick-btn');
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.scheme-column').forEach((other) => {
+            other.classList.remove('is-picked');
+            const code = other.dataset.scheme;
+            other.querySelector('.pick-btn').textContent = `标记倾向方案 ${code}`;
+          });
+          col.classList.add('is-picked');
+          btn.textContent = `✓ 已标记倾向方案 ${col.dataset.scheme}`;
+        });
+      });
+    })();
+  </script>
+</body>
+</html>

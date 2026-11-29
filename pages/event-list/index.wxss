@@ -1,0 +1,113 @@
+.timeline {
+  padding: 20rpx 26rpx 48rpx;
+}
+
+.timeline-item {
+  display: flex;
+  align-items: stretch;
+  margin-bottom: 26rpx;
+}
+
+.timeline-rail {
+  width: 36rpx;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-right: 16rpx;
+  flex-shrink: 0;
+}
+
+.timeline-dot {
+  width: 20rpx;
+  height: 20rpx;
+  border-radius: 50%;
+  margin-top: 26rpx;
+  background: #d9b66b;
+  box-shadow: 0 0 14rpx rgba(232, 189, 86, 0.55);
+  border: 3rpx solid #262016;
+}
+
+.timeline-line {
+  flex: 1;
+  width: 2rpx;
+  margin-top: 10rpx;
+  background: linear-gradient(180deg, rgba(217, 182, 107, 0.42), rgba(217, 182, 107, 0.08));
+}
+
+.event-card {
+  flex: 1;
+  min-width: 0;
+  border-radius: 20rpx;
+  background: linear-gradient(165deg, #1f1b16 0%, #15130f 100%);
+  border: 1rpx solid rgba(217, 182, 107, 0.25);
+  padding: 22rpx 24rpx;
+}
+
+.event-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 21rpx;
+}
+
+.event-vol {
+  color: #b89855;
+}
+
+.event-impact {
+  padding: 3rpx 12rpx;
+  border-radius: 8rpx;
+  background: rgba(201, 64, 74, 0.16);
+  border: 1rpx solid rgba(201, 64, 74, 0.42);
+  color: #f0b2b6;
+  font-size: 20rpx;
+}
+
+.event-title {
+  margin-top: 12rpx;
+  font-size: 32rpx;
+  font-weight: 700;
+  color: #f4dfb0;
+  letter-spacing: 1rpx;
+}
+
+.event-quote {
+  margin-top: 12rpx;
+  padding: 12rpx 16rpx;
+  border-left: 4rpx solid rgba(217, 182, 107, 0.72);
+  background: rgba(217, 182, 107, 0.06);
+  font-size: 23rpx;
+  color: #e6cb8a;
+}
+
+.event-summary {
+  margin-top: 12rpx;
+  font-size: 24rpx;
+  color: #d6ccba;
+  line-height: 1.62;
+}
+
+.event-group {
+  margin-top: 16rpx;
+}
+
+.group-label {
+  font-size: 20rpx;
+  color: #9b8e7a;
+  margin-bottom: 10rpx;
+  letter-spacing: 2rpx;
+}
+
+.chip-wrap {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.event-foot {
+  margin-top: 14rpx;
+  padding-top: 14rpx;
+  border-top: 1rpx solid rgba(217, 182, 107, 0.14);
+  font-size: 22rpx;
+  color: #d9b66b;
+  text-align: right;
+}

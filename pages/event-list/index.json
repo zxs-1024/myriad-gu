@@ -1,0 +1,6 @@
+{
+  "navigationBarTitleText": "编年纪事",
+  "usingComponents": {
+    "entity-sheet": "/components/entity-sheet/index"
+  }
+}
