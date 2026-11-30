@@ -2,25 +2,26 @@
 <html lang="zh-CN">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0b0a08" />
   <title>蛊界典籍 · 万蛊图录（微信小程序同源预览）</title>
   <link rel="stylesheet" href="./web/preview.css" />
 </head>
 <body>
   <header class="shell-topbar">
     <div class="brand">
-      <span class="brand-seal">蛊</span>
-      <div>
+      <span class="brand-seal" aria-hidden="true">蛊</span>
+      <div class="brand-info">
         <div class="brand-title">蛊界典籍 · 万蛊图录</div>
-        <div class="brand-sub" id="globalStats">加载典籍内核中…</div>
+        <div class="brand-sub hud-stat-bar" id="globalStats" aria-live="polite">加载典籍内核中…</div>
       </div>
     </div>
 
     <div class="topbar-actions">
       <div class="global-search-box">
-        <span class="icon">⌕</span>
-        <input id="globalSearchInput" type="text" placeholder="全典检索：蛊虫 / 人物 / 大事件…" />
-        <button id="globalSearchClear" class="clear-btn hidden" type="button">✕</button>
+        <span class="icon" aria-hidden="true">⌕</span>
+        <input id="globalSearchInput" type="text" placeholder="全典检索：蛊虫 / 人物 / 大事件…" aria-label="全典检索" />
+        <button id="globalSearchClear" class="clear-btn hidden" type="button" aria-label="清空搜索">✕</button>
       </div>
       <button id="viewportToggleBtn" class="mode-btn" type="button" title="切换桌面宽屏 / 手机小程序视窗">
         切换手机视窗
@@ -31,45 +32,47 @@
   <main class="stage-root" id="stageRoot">
     <div class="app-frame" id="appFrame">
       <!-- 五大核心模块导航 -->
-      <nav class="codex-nav" id="mainNav">
-        <button class="nav-tab active" data-tab="gu" type="button">
-          <span class="tab-glyph">蛊</span>
+      <nav class="codex-nav" id="mainNav" role="tablist" aria-label="典籍主模块导航">
+        <button class="nav-tab active" data-tab="gu" type="button" role="tab" aria-selected="true">
+          <span class="tab-glyph" aria-hidden="true">蛊</span>
           <span class="tab-label">万蛊图录</span>
         </button>
-        <button class="nav-tab" data-tab="character" type="button">
-          <span class="tab-glyph">尊</span>
+        <button class="nav-tab" data-tab="character" type="button" role="tab" aria-selected="false">
+          <span class="tab-glyph" aria-hidden="true">尊</span>
           <span class="tab-label">五域群像</span>
         </button>
-        <button class="nav-tab" data-tab="event" type="button">
-          <span class="tab-glyph">纪</span>
+        <button class="nav-tab" data-tab="event" type="button" role="tab" aria-selected="false">
+          <span class="tab-glyph" aria-hidden="true">纪</span>
           <span class="tab-label">编年纪事</span>
         </button>
-        <button class="nav-tab" data-tab="graph" type="button">
-          <span class="tab-glyph">星</span>
+        <button class="nav-tab" data-tab="graph" type="button" role="tab" aria-selected="false">
+          <span class="tab-glyph" aria-hidden="true">星</span>
           <span class="tab-label">宿命星图</span>
         </button>
-        <button class="nav-tab" data-tab="renzu" type="button">
-          <span class="tab-glyph">祖</span>
+        <button class="nav-tab" data-tab="renzu" type="button" role="tab" aria-selected="false">
+          <span class="tab-glyph" aria-hidden="true">祖</span>
           <span class="tab-label">人祖传</span>
         </button>
       </nav>
 
       <!-- 主内容视图容器 -->
-      <section class="tab-panel active" id="panel-gu"></section>
-      <section class="tab-panel" id="panel-character"></section>
-      <section class="tab-panel" id="panel-event"></section>
-      <section class="tab-panel panel-graph" id="panel-graph"></section>
-      <section class="tab-panel" id="panel-renzu"></section>
+      <section class="tab-panel active" id="panel-gu" role="tabpanel"></section>
+      <section class="tab-panel" id="panel-character" role="tabpanel"></section>
+      <section class="tab-panel" id="panel-event" role="tabpanel"></section>
+      <section class="tab-panel panel-graph" id="panel-graph" role="tabpanel"></section>
+      <section class="tab-panel" id="panel-renzu" role="tabpanel"></section>
     </div>
   </main>
 
   <!-- 统一实体深度卷宗弹窗（支持无限连跳与历史回退） -->
-  <div class="modal-backdrop hidden" id="dossierModal">
+  <div class="modal-backdrop hidden" id="dossierModal" role="dialog" aria-modal="true" aria-labelledby="modalKindLabel">
     <div class="modal-dialog" id="dossierDialog">
       <div class="modal-header">
-        <button class="modal-back hidden" id="modalBackBtn" type="button">← 返回上一卷</button>
-        <span class="modal-kind" id="modalKindLabel">典籍卷宗</span>
-        <button class="modal-close" id="modalCloseBtn" type="button">✕</button>
+        <div class="modal-header-left">
+          <button class="modal-back hidden" id="modalBackBtn" type="button">← 返回上一卷</button>
+          <span class="modal-kind" id="modalKindLabel">典籍卷宗</span>
+        </div>
+        <button class="modal-close" id="modalCloseBtn" type="button" aria-label="关闭典籍卷宗">✕</button>
       </div>
       <div class="modal-body" id="modalBody"></div>
     </div>

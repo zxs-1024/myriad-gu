@@ -80,6 +80,51 @@
   let graphEngine = null;
   let graphSelectedNode = null;
   let graphSelectedEdge = null;
+  let lastCanvasSize = { w: 0, h: 0 };
+  let lastFocusBeforeModal = null;
+  let lastFocusBeforeLightbox = null;
+
+  function prefersReducedMotion() {
+    return Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+
+  function syncBodyModalLock() {
+    const modal = document.getElementById('dossierModal');
+    const lb = document.getElementById('imageLightbox');
+    const locked = Boolean(
+      (modal && !modal.classList.contains('hidden')) ||
+      (lb && !lb.classList.contains('hidden'))
+    );
+    document.body.classList.toggle('modal-open', locked);
+  }
+
+  function getFocusableElements(container) {
+    if (!container) return [];
+    const selector = 'button:not([disabled]):not(.hidden), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+    return Array.from(container.querySelectorAll(selector)).filter((node) => {
+      if (node.closest('.hidden')) return false;
+      return node.offsetParent !== null || node === document.activeElement;
+    });
+  }
+
+  function trapFocusInContainer(e, container) {
+    const focusables = getFocusableElements(container);
+    if (!focusables.length) {
+      e.preventDefault();
+      return;
+    }
+    const first = focusables[0];
+    const last = focusables[focusables.length - 1];
+    if (e.shiftKey) {
+      if (document.activeElement === first || !container.contains(document.activeElement)) {
+        e.preventDefault();
+        last.focus();
+      }
+    } else if (document.activeElement === last || !container.contains(document.activeElement)) {
+      e.preventDefault();
+      first.focus();
+    }
+  }
 
   function esc(str) {
     return String(str || '')
@@ -162,10 +207,15 @@
   function updateGlobalStats() {
     const s = store.getStats();
     const el = document.getElementById('globalStats');
-    const renzuInfo = s.hasFullRenzu
-      ? `人祖传 ${store.getRenzuEpisodes().length} 篇全文已载入`
-      : `人祖传 ${s.renzuChapterCount} 章导读`;
-    el.textContent = `典藏 ${s.guCount}（蛊虫·仙蛊屋·杀招）· 人物 ${s.characterCount}（十尊全录）· 纪事 ${s.eventCount} · 关系 ${s.relationCount} · ${renzuInfo}`;
+    if (!el) return;
+    const renzuCount = s.hasFullRenzu ? store.getRenzuEpisodes().length : s.renzuChapterCount;
+    const renzuLabel = s.hasFullRenzu ? '篇人祖传' : '章导读';
+    el.innerHTML = `
+      <span class="hud-stat-capsule"><span class="hud-stat-dot dot-gold" aria-hidden="true"></span><strong class="hud-stat-num">${s.guCount}</strong><span class="hud-stat-label">典藏</span></span>
+      <span class="hud-stat-capsule"><span class="hud-stat-dot dot-jade" aria-hidden="true"></span><strong class="hud-stat-num">${s.characterCount}</strong><span class="hud-stat-label">群像</span></span>
+      <span class="hud-stat-capsule"><span class="hud-stat-dot dot-vermilion" aria-hidden="true"></span><strong class="hud-stat-num">${s.eventCount}</strong><span class="hud-stat-label">纪事</span></span>
+      <span class="hud-stat-capsule"><span class="hud-stat-dot dot-sky" aria-hidden="true"></span><strong class="hud-stat-num">${renzuCount}</strong><span class="hud-stat-label">${renzuLabel}</span></span>
+    `;
   }
 
   // ==================== 万蛊图录 ====================
@@ -239,7 +289,7 @@
 
   function renderFlipCard(mode, item) {
     const pathId = mode === 'gu' ? item.path : item.primaryPath;
-    const visualHtml = renderVisualSlot(item, pathId, 72, 'card-art-frame', {
+    const visualHtml = renderVisualSlot(item, pathId, 84, 'card-art-frame', {
       entityType: mode,
       zoomMode: 'badge'
     });
@@ -266,11 +316,11 @@
             <div class="flip-face flip-back" style="border-color:${item.rankBorder}">
               <div class="back-head">
                 <span class="back-title">${esc(item.name)}</span>
-                <span style="font-size:11px;color:${item.rankColor}">${esc(item.rankLabel)}</span>
+                <span class="back-rank" style="color:${item.rankColor}">${esc(item.rankLabel)}</span>
               </div>
               <div class="back-cat-row">
                 ${renderCategoryPill(item, 'cat-pill-sm')}
-                <span style="font-size:11px;color:${item.pathColor}">${esc(item.pathName)}</span>
+                <span class="back-path" style="color:${item.pathColor}">${esc(item.pathName)}</span>
               </div>
               <div class="back-sec">
                 <div class="back-k">效用机理</div>
@@ -314,7 +364,7 @@
           <div class="flip-face flip-back" style="border-color:${item.rankBorder}">
             <div class="back-head">
               <span class="back-title">${esc(item.name)}</span>
-              <span style="font-size:11px;color:${item.rankColor}">${esc(item.rankLabel)}</span>
+              <span class="back-rank" style="color:${item.rankColor}">${esc(item.rankLabel)}</span>
             </div>
             <div class="back-sec">
               <div class="back-k">势力与造诣</div>
@@ -392,20 +442,20 @@
     el.innerHTML = `
       <div class="graph-shell">
         <div class="graph-toolbar">
-          <div class="pill-row">
+          <div class="pill-row graph-preset-row">
             ${presets.map((p) => `<button class="filter-pill ${state.graphPreset === p.id ? 'active' : ''}" data-graph-preset="${p.id}" type="button">${esc(p.name)}</button>`).join('')}
           </div>
-          <div class="pill-row scroll-row" style="margin-bottom:6px">
-            ${relTypes.map((r) => `<button class="filter-pill ${state.graphRelType === r.id ? 'active' : ''}" data-graph-rel="${r.id}" type="button"><span class="dot" style="background:${r.color}"></span>${esc(r.name)}</button>`).join('')}
+          <div class="pill-row scroll-row graph-rel-row">
+            ${relTypes.map((r) => `<button class="filter-pill ${state.graphRelType === r.id ? 'active' : ''}" data-graph-rel="${r.id}" type="button">${r.id !== 'all' ? `<span class="dot" style="background:${r.color}"></span>` : ''}${esc(r.name)}</button>`).join('')}
           </div>
-          <div class="section-desc" id="graphSummaryLine">${esc(currentPreset ? currentPreset.desc : '')} · 拖拽平移 / 拖拽节点 / 滚轮缩放 / 点击节点或连线查看详释</div>
+          <div class="section-desc graph-summary-line" id="graphSummaryLine">${esc(currentPreset ? currentPreset.desc : '')} · 拖拽平移 / 拖拽节点 / 滚轮缩放 / 点击节点或连线查看详释</div>
         </div>
         <div class="graph-canvas-wrap">
           <canvas id="previewGraphCanvas"></canvas>
-          <div class="graph-controls">
-            <button class="graph-ctrl-btn" id="gZoomIn" type="button">＋</button>
-            <button class="graph-ctrl-btn" id="gZoomOut" type="button">－</button>
-            <button class="graph-ctrl-btn small" id="gReset" type="button">归中</button>
+          <div class="graph-controls" aria-label="星图缩放控制">
+            <button class="graph-ctrl-btn" id="gZoomIn" type="button" aria-label="放大星图">＋</button>
+            <button class="graph-ctrl-btn" id="gZoomOut" type="button" aria-label="缩小星图">－</button>
+            <button class="graph-ctrl-btn small" id="gReset" type="button" aria-label="重置居中">归中</button>
           </div>
           <div class="graph-overlay-card hidden" id="graphOverlayCard"></div>
         </div>
@@ -415,19 +465,23 @@
     mountGraphCanvas();
   }
 
-  function mountGraphCanvas() {
+  function mountGraphCanvas(preserveSelection = false) {
     const canvas = document.getElementById('previewGraphCanvas');
     if (!canvas) return;
     const rect = canvas.getBoundingClientRect();
-    const w = Math.max(320, Math.floor(rect.width));
-    const h = Math.max(360, Math.floor(rect.height));
+    const w = Math.max(300, Math.floor(rect.width));
+    const h = Math.max(340, Math.floor(rect.height));
+    lastCanvasSize = { w, h };
     const dpr = Math.min(window.devicePixelRatio || 1, 2);
     canvas.width = Math.floor(w * dpr);
     canvas.height = Math.floor(h * dpr);
 
     const ctx = canvas.getContext('2d');
-    graphSelectedNode = null;
-    graphSelectedEdge = null;
+    const prevNodeId = preserveSelection && graphSelectedNode ? graphSelectedNode.id : null;
+    if (!preserveSelection) {
+      graphSelectedNode = null;
+      graphSelectedEdge = null;
+    }
 
     graphEngine = new RelationshipGraphEngine({
       ctx,
@@ -456,46 +510,61 @@
     const relFilter = state.graphRelType === 'all' ? [] : [state.graphRelType];
     const data = store.getGraphData(state.graphPreset, { relationTypes: relFilter });
     graphEngine.setData(data);
+    if (prevNodeId && graphEngine.focusNode(prevNodeId)) {
+      graphSelectedNode = store.getEntityDetail('character', prevNodeId);
+    }
     graphEngine.render();
+    renderGraphOverlay();
 
     const summaryEl = document.getElementById('graphSummaryLine');
     if (summaryEl && data.preset) {
       summaryEl.textContent = `${data.preset.desc}（${data.nodes.length} 位人物 · ${data.edges.length} 条宿命脉络）`;
     }
 
-    let dragging = false;
-    function getPos(evt) {
-      const r = canvas.getBoundingClientRect();
-      return { x: evt.clientX - r.left, y: evt.clientY - r.top };
+    if (!canvas.dataset.graphBound) {
+      canvas.dataset.graphBound = '1';
+      let dragging = false;
+      function getPos(evt) {
+        const r = canvas.getBoundingClientRect();
+        return { x: evt.clientX - r.left, y: evt.clientY - r.top };
+      }
+      canvas.addEventListener('pointerdown', (e) => {
+        if (!graphEngine) return;
+        dragging = true;
+        canvas.setPointerCapture(e.pointerId);
+        const p = getPos(e);
+        graphEngine.onPointerDown(p.x, p.y);
+      });
+      canvas.addEventListener('pointermove', (e) => {
+        if (!dragging || !graphEngine) return;
+        const p = getPos(e);
+        if (graphEngine.onPointerMove(p.x, p.y)) graphEngine.render();
+      });
+      canvas.addEventListener('pointerup', (e) => {
+        if (!dragging || !graphEngine) return;
+        dragging = false;
+        const p = getPos(e);
+        graphEngine.onPointerUp(p.x, p.y);
+        graphEngine.render();
+      });
+      canvas.addEventListener('pointercancel', () => {
+        dragging = false;
+      });
+      canvas.addEventListener('wheel', (e) => {
+        if (!graphEngine) return;
+        e.preventDefault();
+        const p = getPos(e);
+        graphEngine.zoomAt(e.deltaY < 0 ? 1.14 : 0.88, p.x, p.y);
+        graphEngine.render();
+      }, { passive: false });
     }
-    canvas.addEventListener('pointerdown', (e) => {
-      dragging = true;
-      canvas.setPointerCapture(e.pointerId);
-      const p = getPos(e);
-      graphEngine.onPointerDown(p.x, p.y);
-    });
-    canvas.addEventListener('pointermove', (e) => {
-      if (!dragging) return;
-      const p = getPos(e);
-      if (graphEngine.onPointerMove(p.x, p.y)) graphEngine.render();
-    });
-    canvas.addEventListener('pointerup', (e) => {
-      if (!dragging) return;
-      dragging = false;
-      const p = getPos(e);
-      graphEngine.onPointerUp(p.x, p.y);
-      graphEngine.render();
-    });
-    canvas.addEventListener('wheel', (e) => {
-      e.preventDefault();
-      const p = getPos(e);
-      graphEngine.zoomAt(e.deltaY < 0 ? 1.14 : 0.88, p.x, p.y);
-      graphEngine.render();
-    }, { passive: false });
 
-    document.getElementById('gZoomIn').onclick = () => { graphEngine.zoomAt(1.22); graphEngine.render(); };
-    document.getElementById('gZoomOut').onclick = () => { graphEngine.zoomAt(0.82); graphEngine.render(); };
-    document.getElementById('gReset').onclick = () => { graphEngine.fitToView(56); graphEngine.render(); };
+    const zoomInBtn = document.getElementById('gZoomIn');
+    const zoomOutBtn = document.getElementById('gZoomOut');
+    const resetBtn = document.getElementById('gReset');
+    if (zoomInBtn) zoomInBtn.onclick = () => { if (graphEngine) { graphEngine.zoomAt(1.22); graphEngine.render(); } };
+    if (zoomOutBtn) zoomOutBtn.onclick = () => { if (graphEngine) { graphEngine.zoomAt(0.82); graphEngine.render(); } };
+    if (resetBtn) resetBtn.onclick = () => { if (graphEngine) { graphEngine.fitToView(56); graphEngine.render(); } };
   }
 
   function renderGraphOverlay() {
@@ -509,28 +578,32 @@
     if (graphSelectedNode) {
       const n = graphSelectedNode;
       box.innerHTML = `
-        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
-          <div>
-            <strong style="font-size:16px;color:#f6dc95;margin-right:8px">${esc(n.name)}</strong>
-            <span style="font-size:12px;color:${n.rankColor}">${esc(n.rankLabel)}</span>
-            <span style="font-size:12px;color:#9b8e7a;margin-left:6px">${esc(n.faction)}</span>
+        <div class="graph-overlay-head">
+          <div class="graph-overlay-meta">
+            <strong class="graph-overlay-name">${esc(n.name)}</strong>
+            <span class="graph-overlay-rank" style="color:${n.rankColor}">${esc(n.rankLabel)}</span>
+            <span class="graph-overlay-faction">${esc(n.faction)}</span>
           </div>
-          <button class="ghost-btn" style="padding:4px 10px;font-size:12px" type="button" data-open-entity="character:${esc(n.id)}">查看完整卷宗</button>
+          <div class="graph-overlay-actions">
+            <button class="gold-btn graph-overlay-cta" type="button" data-open-entity="character:${esc(n.id)}">查看卷宗</button>
+            <button class="graph-overlay-close" type="button" data-clear-graph-selection="1" aria-label="收起节点详情">✕</button>
+          </div>
         </div>
-        <div style="margin-top:8px;font-size:12.5px;color:#ded4c2;line-height:1.55">${esc(n.biography)}</div>
+        <div class="graph-overlay-bio">${esc(n.biography)}</div>
       `;
     } else if (graphSelectedEdge) {
       const e = graphSelectedEdge;
       box.innerHTML = `
-        <div style="display:flex;justify-content:space-between;align-items:center">
-          <div>
-            <strong style="font-size:15px;color:#f6dc95">${esc(e.sourceName)} ↔ ${esc(e.targetName)}</strong>
-            <span class="seal-badge" style="margin-left:8px;color:${e.color};border-color:${e.color}">${esc(e.label)}</span>
+        <div class="graph-overlay-head">
+          <div class="graph-overlay-meta">
+            <strong class="graph-overlay-name">${esc(e.sourceName)} ↔ ${esc(e.targetName)}</strong>
+            <span class="seal-badge" style="color:${e.color};border-color:${e.color}">${esc(e.label)}</span>
           </div>
+          <button class="graph-overlay-close" type="button" data-clear-graph-selection="1" aria-label="收起关系详情">✕</button>
         </div>
-        <div style="margin-top:8px;font-size:12.5px;color:#ded4c2;line-height:1.55">${esc(e.description)}</div>
+        <div class="graph-overlay-bio">${esc(e.description)}</div>
         ${e.events && e.events.length ? `
-          <div class="chip-list" style="margin-top:10px">
+          <div class="chip-list graph-overlay-chips">
             ${e.events.map((ev) => `<span class="entity-chip chip-event" data-open-entity="event:${esc(ev.id)}">关联纪事：${esc(ev.title)}</span>`).join('')}
           </div>
         ` : ''}
@@ -671,11 +744,12 @@
     saveRenzuPrefs();
     renderRenzuPanel();
     if (shouldScroll) {
+      const behavior = prefersReducedMotion() ? 'auto' : 'smooth';
       const readerEl = document.getElementById('renzuReaderArticle');
       if (readerEl && typeof readerEl.scrollIntoView === 'function') {
-        readerEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        readerEl.scrollIntoView({ behavior, block: 'start' });
       } else {
-        window.scrollTo({ top: 0, behavior: 'smooth' });
+        window.scrollTo({ top: 0, behavior });
       }
     }
   }
@@ -823,9 +897,9 @@
             ` : ''}
             ${chap.sections.map((sec) => `
               <div class="dossier-sec">
-                <div class="dossier-sec-h" style="font-size:15px">${esc(sec.title)}</div>
+                <div class="dossier-sec-h guide-sec-h">${esc(sec.title)}</div>
                 <div class="dossier-sec-p">${esc(sec.allegory)}</div>
-                <div style="margin:8px 0 10px;font-size:12px;color:#d9b66b">【典籍批注】${esc(sec.takeaway)}</div>
+                <div class="renzu-takeaway">【典籍批注】${esc(sec.takeaway)}</div>
                 <div class="chip-list">
                   ${sec.guList.map((g) => `<span class="entity-chip chip-gu" data-open-entity="gu:${esc(g.id)}">${esc(g.name)}</span>`).join('')}
                   ${sec.characters.map((c) => `<span class="entity-chip chip-character" data-open-entity="character:${esc(c.id)}">${esc(c.name)}</span>`).join('')}
@@ -842,9 +916,13 @@
   function openDossier(type, id, pushHistory = true) {
     const detail = store.getEntityDetail(type, id);
     if (!detail) return;
+    const modal = document.getElementById('dossierModal');
+    const wasHidden = modal.classList.contains('hidden');
+    if (wasHidden && document.activeElement instanceof HTMLElement) {
+      lastFocusBeforeModal = document.activeElement;
+    }
     if (pushHistory) state.modalStack.push({ type, id });
 
-    const modal = document.getElementById('dossierModal');
     const backBtn = document.getElementById('modalBackBtn');
     const kindLabel = document.getElementById('modalKindLabel');
     const body = document.getElementById('modalBody');
@@ -855,16 +933,16 @@
       : type === 'character' ? '人物卷宗' : '纪事全卷';
 
     if (type === 'gu') {
-      const visualHtml = renderVisualSlot(detail, detail.path, 76, 'dossier-art-frame', {
+      const visualHtml = renderVisualSlot(detail, detail.path, 80, 'dossier-art-frame', {
         entityType: 'gu',
         zoomMode: 'dossier'
       });
       body.innerHTML = `
         <div class="dossier-head-row">
           <div class="dossier-visual">${visualHtml}</div>
-          <div>
-            <div style="font-family:var(--serif);font-size:24px;font-weight:700;color:#f6dc95">${esc(detail.name)}</div>
-            <div class="chip-list" style="margin-top:8px;align-items:center">
+          <div class="dossier-head-info">
+            <div class="dossier-title">${esc(detail.name)}</div>
+            <div class="chip-list dossier-badge-list">
               ${renderCategoryPill(detail, 'cat-pill-lg')}
               ${renderOriginPill(detail, false, 'origin-pill-lg')}
               <span class="seal-badge" style="color:${detail.rankColor};border-color:${detail.rankBorder}">${esc(detail.rankLabel)}</span>
@@ -878,7 +956,7 @@
         ${(detail.recipe || detail.originName) ? `
           <div class="dossier-sec dossier-recipe-sec">
             <div class="dossier-sec-h-row">
-              <span class="dossier-sec-h" style="margin-bottom:0">来源与蛊方 / 炼制方式</span>
+              <span class="dossier-sec-h">来源与蛊方 / 炼制方式</span>
               ${renderOriginPill(detail, false, 'origin-pill-lg')}
             </div>
             <div class="dossier-sec-p">${esc(detail.recipe || detail.refinement)}</div>
@@ -888,39 +966,39 @@
         <div class="dossier-sec"><div class="dossier-sec-h">历史渊源与典故</div><div class="dossier-sec-p">${esc(detail.refinement)}</div></div>
         ${detail.owners.length ? `<div class="dossier-sec"><div class="dossier-sec-h">关联持有者</div><div class="chip-list">${detail.owners.map((c) => `<span class="entity-chip chip-character" data-open-entity="character:${esc(c.id)}">${esc(c.name)} · ${esc(c.rankLabel)}</span>`).join('')}</div></div>` : ''}
         ${detail.events.length ? `<div class="dossier-sec"><div class="dossier-sec-h">关联重大事件</div><div class="chip-list">${detail.events.map((e) => `<span class="entity-chip chip-event" data-open-entity="event:${esc(e.id)}">${esc(e.title)}</span>`).join('')}</div></div>` : ''}
-        ${detail.renzuSections.length ? `<div class="dossier-sec"><div class="dossier-sec-h">《人祖传》典故出处</div>${detail.renzuSections.map((s) => `<div style="margin-top:6px;font-size:13px;color:#ebd08a">${esc(s.chapterTitle)} · ${esc(s.title)}</div><div class="dossier-sec-p">${esc(s.allegory)}</div>`).join('')}</div>` : ''}
+        ${detail.renzuSections.length ? `<div class="dossier-sec"><div class="dossier-sec-h">《人祖传》典故出处</div>${detail.renzuSections.map((s) => `<div class="dossier-renzu-ref">${esc(s.chapterTitle)} · ${esc(s.title)}</div><div class="dossier-sec-p">${esc(s.allegory)}</div>`).join('')}</div>` : ''}
       `;
     } else if (type === 'character') {
-      const visualHtml = renderVisualSlot(detail, detail.primaryPath, 76, 'dossier-art-frame', {
+      const visualHtml = renderVisualSlot(detail, detail.primaryPath, 80, 'dossier-art-frame', {
         entityType: 'character',
         zoomMode: 'dossier'
       });
       body.innerHTML = `
         <div class="dossier-head-row">
           <div class="dossier-visual">${visualHtml}</div>
-          <div style="flex:1">
-            <div style="font-family:var(--serif);font-size:24px;font-weight:700;color:#f6dc95">${esc(detail.name)}</div>
-            ${detail.aliases.length ? `<div style="font-size:12px;color:#a99c87;margin-top:2px">${esc(detail.aliases.join(' / '))}</div>` : ''}
-            <div class="chip-list" style="margin-top:8px">
+          <div class="dossier-head-info">
+            <div class="dossier-title">${esc(detail.name)}</div>
+            ${detail.aliases.length ? `<div class="dossier-aliases">${esc(detail.aliases.join(' / '))}</div>` : ''}
+            <div class="chip-list dossier-badge-list">
               <span class="seal-badge" style="color:${detail.rankColor};border-color:${detail.rankBorder}">${esc(detail.rankLabel)}</span>
               <span class="seal-badge" style="color:${detail.regionColor};border-color:${detail.regionColor}">${esc(detail.regionName)}</span>
-              <span class="seal-badge" style="color:#cfc3ae;border-color:rgba(217,182,107,0.3)">${esc(detail.faction)}</span>
+              <span class="seal-badge seal-badge-neutral">${esc(detail.faction)}</span>
             </div>
           </div>
-          <button class="gold-btn" type="button" data-focus-graph="${esc(detail.id)}">星图定位</button>
+          <button class="gold-btn dossier-graph-btn" type="button" data-focus-graph="${esc(detail.id)}">星图定位</button>
         </div>
         ${detail.quote ? `<div class="quote-box">「${esc(detail.quote)}」</div>` : ''}
         <div class="dossier-sec"><div class="dossier-sec-h">流派与境界造诣</div><div class="dossier-sec-p">${esc(detail.attainment)}（主修：${esc(detail.mainPathNames.join('、'))}）</div></div>
         <div class="dossier-sec"><div class="dossier-sec-h">生平简传</div><div class="dossier-sec-p">${esc(detail.biography)}</div></div>
         <div class="dossier-sec"><div class="dossier-sec-h">时代与去向</div><div class="dossier-sec-p">${esc(detail.era)} · ${esc(detail.status)}</div></div>
         ${detail.signatureGu.length ? `<div class="dossier-sec"><div class="dossier-sec-h">本命蛊与标志蛊虫 · 仙蛊屋 · 杀招</div><div class="chip-list">${detail.signatureGu.map((g) => `<span class="entity-chip chip-gu" data-open-entity="gu:${esc(g.id)}"><span class="chip-cat-dot" style="background:${g.categoryColor || '#E8D5A8'}"></span>${esc(g.name)}<span class="chip-cat-tag" style="color:${g.categoryColor || '#E8D5A8'}">${esc(g.guKindLabel || g.categoryName)}</span></span>`).join('')}</div></div>` : ''}
-        ${detail.relations.length ? `<div class="dossier-sec"><div class="dossier-sec-h">宿命羁绊（${detail.relations.length}）</div>${detail.relations.map((r) => `<div class="rel-row-card" data-open-entity="character:${esc(r.peer.id)}"><div style="display:flex;justify-content:space-between"><strong>${esc(r.peer.name)}</strong><span style="font-size:12px;color:${r.color}">${esc(r.label)}</span></div><div style="margin-top:4px;font-size:12px;color:#b7aa96">${esc(r.description)}</div></div>`).join('')}</div>` : ''}
+        ${detail.relations.length ? `<div class="dossier-sec"><div class="dossier-sec-h">宿命羁绊（${detail.relations.length}）</div>${detail.relations.map((r) => `<div class="rel-row-card" data-open-entity="character:${esc(r.peer.id)}"><div class="rel-row-head"><strong>${esc(r.peer.name)}</strong><span class="rel-row-label" style="color:${r.color}">${esc(r.label)}</span></div><div class="rel-row-desc">${esc(r.description)}</div></div>`).join('')}</div>` : ''}
         ${detail.events.length ? `<div class="dossier-sec"><div class="dossier-sec-h">亲历重大事件</div><div class="chip-list">${detail.events.map((e) => `<span class="entity-chip chip-event" data-open-entity="event:${esc(e.id)}">${esc(e.title)}</span>`).join('')}</div></div>` : ''}
       `;
     } else if (type === 'event') {
       body.innerHTML = `
-        <div style="font-size:12px;color:#b89855">${esc(detail.volumeName)} · ${esc(detail.chapterRange)} · ${esc(detail.regionName)}</div>
-        <div style="font-family:var(--serif);font-size:24px;font-weight:700;color:#f6dc95;margin-top:4px">${esc(detail.title)}</div>
+        <div class="dossier-event-meta">${esc(detail.volumeName)} · ${esc(detail.chapterRange)} · ${esc(detail.regionName)}</div>
+        <div class="dossier-title dossier-event-title">${esc(detail.title)}</div>
         ${detail.quote ? `<div class="quote-box">「${esc(detail.quote)}」</div>` : ''}
         <div class="dossier-sec"><div class="dossier-sec-h">事件始末</div><div class="dossier-sec-p">${esc(detail.summary)}</div></div>
         <div class="dossier-sec"><div class="dossier-sec-h">破局与高光转折</div><div class="dossier-sec-p">${esc(detail.turningPoint)}</div></div>
@@ -930,12 +1008,24 @@
       `;
     }
 
+    body.scrollTop = 0;
     modal.classList.remove('hidden');
+    syncBodyModalLock();
+    const closeBtn = document.getElementById('modalCloseBtn');
+    if (closeBtn) closeBtn.focus();
   }
 
-  function closeDossier() {
+  function closeDossier(restoreFocus = true) {
     state.modalStack = [];
-    document.getElementById('dossierModal').classList.add('hidden');
+    const modal = document.getElementById('dossierModal');
+    if (modal) modal.classList.add('hidden');
+    syncBodyModalLock();
+    if (restoreFocus && lastFocusBeforeModal && typeof lastFocusBeforeModal.focus === 'function') {
+      if (document.body.contains(lastFocusBeforeModal)) {
+        lastFocusBeforeModal.focus();
+      }
+    }
+    lastFocusBeforeModal = null;
   }
 
   // ==================== 全屏原画查看大图灯箱 ====================
@@ -951,6 +1041,10 @@
     const epithetEl = document.getElementById('lightboxEpithet');
     const appearanceEl = document.getElementById('lightboxAppearance');
     if (!lb || !img) return;
+
+    if (lb.classList.contains('hidden') && document.activeElement instanceof HTMLElement) {
+      lastFocusBeforeLightbox = document.activeElement;
+    }
 
     img.src = resolveAssetUrl(detail.image);
     img.alt = detail.name || detail.title || '';
@@ -969,7 +1063,7 @@
         badgesEl.innerHTML = `
           ${detail.rankLabel ? `<span class="seal-badge" style="color:${detail.rankColor};border-color:${detail.rankBorder}">${esc(detail.rankLabel)}</span>` : ''}
           ${detail.regionName ? `<span class="seal-badge" style="color:${detail.regionColor};border-color:${detail.regionColor}">${esc(detail.regionName)}</span>` : ''}
-          ${detail.faction ? `<span class="seal-badge" style="color:#cfc3ae;border-color:rgba(217,182,107,0.3)">${esc(detail.faction)}</span>` : ''}
+          ${detail.faction ? `<span class="seal-badge seal-badge-neutral">${esc(detail.faction)}</span>` : ''}
         `;
       }
     }
@@ -989,17 +1083,29 @@
     }
 
     lb.classList.remove('hidden');
+    syncBodyModalLock();
+    const closeBtn = document.getElementById('lightboxCloseBtn');
+    if (closeBtn) closeBtn.focus();
   }
 
   function closeImageLightbox() {
     const lb = document.getElementById('imageLightbox');
     if (lb) lb.classList.add('hidden');
+    syncBodyModalLock();
+    if (lastFocusBeforeLightbox && typeof lastFocusBeforeLightbox.focus === 'function') {
+      if (document.body.contains(lastFocusBeforeLightbox)) {
+        lastFocusBeforeLightbox.focus();
+      }
+    }
+    lastFocusBeforeLightbox = null;
   }
 
   function switchTab(tab) {
     state.activeTab = tab;
     document.querySelectorAll('.nav-tab').forEach((btn) => {
-      btn.classList.toggle('active', btn.dataset.tab === tab);
+      const active = btn.dataset.tab === tab;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-selected', active ? 'true' : 'false');
     });
     document.querySelectorAll('.tab-panel').forEach((panel) => {
       panel.classList.toggle('active', panel.id === `panel-${tab}`);
@@ -1033,10 +1139,24 @@
       return;
     }
 
+    const clearGraphEl = e.target.closest('[data-clear-graph-selection]');
+    if (clearGraphEl) {
+      e.stopPropagation();
+      graphSelectedNode = null;
+      graphSelectedEdge = null;
+      if (graphEngine) {
+        graphEngine.selectedNodeId = null;
+        graphEngine.selectedEdgeId = null;
+        graphEngine.render();
+      }
+      renderGraphOverlay();
+      return;
+    }
+
     const focusGraphEl = e.target.closest('[data-focus-graph]');
     if (focusGraphEl) {
       e.stopPropagation();
-      closeDossier();
+      closeDossier(false);
       focusCharacterInGraph(focusGraphEl.dataset.focusGraph);
       return;
     }
@@ -1168,22 +1288,25 @@
     document.getElementById('stageRoot').classList.toggle('phone-mode', state.phoneMode);
     viewportBtn.textContent = state.phoneMode ? '切换桌面宽屏' : '切换手机视窗';
     if (state.activeTab === 'graph') {
-      setTimeout(() => mountGraphCanvas(), 60);
+      setTimeout(() => mountGraphCanvas(true), 60);
     }
   });
 
-  document.getElementById('modalCloseBtn').onclick = closeDossier;
+  const dossierModalEl = document.getElementById('dossierModal');
+  const dossierDialogEl = document.getElementById('dossierDialog');
+  document.getElementById('modalCloseBtn').onclick = () => closeDossier(true);
   document.getElementById('modalBackBtn').onclick = () => {
     if (state.modalStack.length <= 1) return;
     state.modalStack.pop();
     const prev = state.modalStack[state.modalStack.length - 1];
     openDossier(prev.type, prev.id, false);
   };
-  document.getElementById('dossierModal').addEventListener('click', (e) => {
-    if (e.target.id === 'dossierModal') closeDossier();
+  dossierModalEl.addEventListener('click', (e) => {
+    if (e.target.id === 'dossierModal') closeDossier(true);
   });
 
   const lightboxEl = document.getElementById('imageLightbox');
+  const lightboxStageEl = document.getElementById('lightboxStage');
   const lightboxCloseBtn = document.getElementById('lightboxCloseBtn');
   if (lightboxCloseBtn) lightboxCloseBtn.onclick = closeImageLightbox;
   if (lightboxEl) {
@@ -1193,11 +1316,27 @@
   }
 
   document.addEventListener('keydown', (e) => {
+    const lightboxOpen = Boolean(lightboxEl && !lightboxEl.classList.contains('hidden'));
+    const modalOpen = Boolean(dossierModalEl && !dossierModalEl.classList.contains('hidden'));
+
+    if (e.key === 'Tab') {
+      if (lightboxOpen) {
+        trapFocusInContainer(e, lightboxStageEl || lightboxEl);
+        return;
+      }
+      if (modalOpen) {
+        trapFocusInContainer(e, dossierDialogEl || dossierModalEl);
+        return;
+      }
+    }
+
     if (e.key === 'Escape') {
-      if (lightboxEl && !lightboxEl.classList.contains('hidden')) {
+      if (lightboxOpen) {
+        e.preventDefault();
         closeImageLightbox();
-      } else if (state.modalStack.length > 0) {
-        closeDossier();
+      } else if (modalOpen || state.modalStack.length > 0) {
+        e.preventDefault();
+        closeDossier(true);
       }
       return;
     }
@@ -1209,7 +1348,15 @@
   });
 
   window.addEventListener('resize', () => {
-    if (state.activeTab === 'graph') mountGraphCanvas();
+    if (state.activeTab !== 'graph') return;
+    const canvas = document.getElementById('previewGraphCanvas');
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    const w = Math.max(300, Math.floor(rect.width));
+    const h = Math.max(340, Math.floor(rect.height));
+    if (Math.abs(w - lastCanvasSize.w) > 4 || Math.abs(h - lastCanvasSize.h) > 4) {
+      mountGraphCanvas(true);
+    }
   });
 
   // 启动首屏

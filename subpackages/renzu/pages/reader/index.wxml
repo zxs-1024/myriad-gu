@@ -139,7 +139,7 @@
           class="toc-search-input"
           value="{{tocQuery}}"
           placeholder="搜篇名、蛊虫或正文金句…"
-          placeholder-style="color:#8f826e"
+          placeholder-class="toc-search-placeholder"
           bindinput="onTocSearchInput"
         />
         <view wx:if="{{tocQuery}}" class="toc-search-clear" catchtap="onClearTocSearch">✕</view>
