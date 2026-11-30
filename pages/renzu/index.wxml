@@ -1,12 +1,13 @@
 <view class="page-shell">
   <view class="renzu-banner">
-    <view class="banner-tag">人道至高真传 · 五章全卷</view>
-    <view class="banner-title">《人祖传》典藏馆</view>
+    <view class="banner-tag">人道至高真传 · 五章全 38 篇</view>
+    <view class="banner-title">《人祖传》典藏全本</view>
     <view class="banner-desc">
-      既是蛊界流传万古的太古寓言，亦暗藏定仙游、坚持蛊、十绝体与人道杀招之秘。支持完整 38 篇正文沉浸阅读与文中蛊虫一键弹卡。
+      完整收录《人祖传》五章 38 篇纯净正文，暗藏定仙游、坚持蛊、十绝体与人道杀招之秘。支持分卷目录、全文检索与文中蛊虫一键弹卡。
     </view>
     <view class="banner-actions">
-      <view class="gold-btn" data-chapter="1" data-mode="full" bindtap="onOpenReader">开启完整正文阅读（38篇）</view>
+      <view wx:if="{{hasResume}}" class="gold-btn" data-resume="1" data-mode="full" bindtap="onOpenReader">{{resumeLabel}}</view>
+      <view wx:else class="gold-btn" data-chapter="1" data-mode="full" bindtap="onOpenReader">开启完整正文阅读（38篇）</view>
       <view class="ghost-btn" data-chapter="1" data-mode="guide" bindtap="onOpenReader">五章寓言精讲</view>
     </view>
   </view>
@@ -14,7 +15,7 @@
   <view class="chapter-list">
     <view class="chapter-card" wx:for="{{chapters}}" wx:key="id">
       <view class="chap-head" data-chapter="{{item.chapterNo}}" data-mode="full" bindtap="onOpenReader">
-        <view class="chap-no">第 {{item.chapterNo}} 卷</view>
+        <view class="chap-no">第 {{item.chapterNo}} 卷 · {{item.episodeRange}}</view>
         <view class="chap-title">{{item.title}}</view>
         <view class="chap-sub">{{item.subtitle}}</view>
       </view>
@@ -53,7 +54,7 @@
       </view>
 
       <view class="chap-foot" data-chapter="{{item.chapterNo}}" data-mode="full" bindtap="onOpenReader">
-        <text>阅读本章完整正文与蛊虫高亮批注 →</text>
+        <text>阅读本章完整正文（{{item.episodeRange}}）→</text>
       </view>
     </view>
   </view>

@@ -481,10 +481,48 @@
 
     getRenzuEpisodes() {
       if (!this.renzuFull || !Array.isArray(this.renzuFull.episodes)) return [];
-      return this.renzuFull.episodes.map((ep) => Object.assign({}, ep, {
+      return this.renzuFull.episodes.map((ep, index) => Object.assign({}, ep, {
+        index,
         mentionedGu: (ep.mentionedGuIds || []).map((gid) => this.guById.get(gid)).filter(Boolean),
         mentionedCharacters: (ep.mentionedCharacterIds || []).map((cid) => this.charById.get(cid)).filter(Boolean)
       }));
+    }
+
+    searchRenzuEpisodes(keyword) {
+      const episodes = this.getRenzuEpisodes();
+      const kw = normalizeText(keyword);
+      if (!kw) {
+        return episodes.map((ep) => Object.assign({}, ep, { matchSnippet: '' }));
+      }
+      const results = [];
+      for (let i = 0; i < episodes.length; i++) {
+        const ep = episodes[i];
+        const metaHay = normalizeText([
+          ep.title,
+          `第${ep.episodeNo}篇`,
+          `第${ep.chapterNo}章`,
+          ep.mentionedGu.map((g) => g.name).join(' '),
+          ep.mentionedCharacters.map((c) => c.name).join(' ')
+        ].join(' '));
+        let matchSnippet = '';
+        let matched = metaHay.includes(kw);
+        const paras = Array.isArray(ep.paragraphs) ? ep.paragraphs : [];
+        for (let j = 0; j < paras.length; j++) {
+          const para = paras[j];
+          const pos = normalizeText(para).indexOf(kw);
+          if (pos !== -1) {
+            matched = true;
+            const start = Math.max(0, pos - 14);
+            const end = Math.min(para.length, pos + kw.length + 28);
+            matchSnippet = (start > 0 ? '…' : '') + para.slice(start, end) + (end < para.length ? '…' : '');
+            break;
+          }
+        }
+        if (matched) {
+          results.push(Object.assign({}, ep, { matchSnippet }));
+        }
+      }
+      return results;
     }
 
     getRenzuChapters() {

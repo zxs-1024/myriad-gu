@@ -16,6 +16,44 @@
     renzuFull: window.GuCodexDataRenzuFull || null
   });
 
+  const RENZU_STORAGE_KEY = 'gu_codex_renzu_prefs_v1';
+
+  function loadRenzuPrefs() {
+    try {
+      const raw = window.localStorage && window.localStorage.getItem(RENZU_STORAGE_KEY);
+      if (!raw) return {};
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function saveRenzuPrefs() {
+    try {
+      if (!window.localStorage) return;
+      window.localStorage.setItem(RENZU_STORAGE_KEY, JSON.stringify({
+        epIdx: state.renzuEpIdx,
+        readIds: Array.from(state.renzuReadSet),
+        theme: state.renzuTheme,
+        font: state.renzuFont,
+        mode: state.renzuMode
+      }));
+    } catch (e) {
+      // ignore storage quota / privacy mode errors
+    }
+  }
+
+  const savedRenzu = loadRenzuPrefs();
+  const initialEpisodes = store.getRenzuEpisodes();
+  const initialEpIdx = Math.max(
+    0,
+    Math.min(Math.max(0, initialEpisodes.length - 1), Number(savedRenzu.epIdx) || 0)
+  );
+  const initialEp = initialEpisodes[initialEpIdx];
+  const initialReadSet = new Set(Array.isArray(savedRenzu.readIds) ? savedRenzu.readIds : []);
+  if (initialEp && initialEp.id) initialReadSet.add(initialEp.id);
+
   const state = {
     activeTab: 'gu',
     phoneMode: false,
@@ -27,10 +65,14 @@
     eventVolume: 'all',
     graphPreset: 'all-core',
     graphRelType: 'all',
-    renzuMode: store.hasFullRenzu() ? 'full' : 'guide',
-    renzuTheme: 'ink',
-    renzuFont: 16,
-    renzuEpIdx: 0,
+    renzuMode: store.hasFullRenzu() ? (savedRenzu.mode === 'guide' ? 'guide' : 'full') : 'guide',
+    renzuTheme: savedRenzu.theme === 'paper' ? 'paper' : 'ink',
+    renzuFont: [15, 17, 19].includes(Number(savedRenzu.font)) ? Number(savedRenzu.font) : 17,
+    renzuEpIdx: initialEpIdx,
+    renzuReadSet: initialReadSet,
+    renzuQuery: '',
+    renzuExpandedChaps: new Set([initialEp ? initialEp.chapterNo : 1]),
+    renzuTocOpen: false,
     renzuGuideChapIdx: 0,
     modalStack: []
   };
@@ -522,6 +564,122 @@
       .join('');
   }
 
+  function shortEpisodeLabel(ep) {
+    if (!ep || !ep.title) return '';
+    const m = String(ep.title).match(/人祖传[（(]([^）)]+)[）)]\s*[—\-－:：]*\s*(.*)/);
+    if (m) {
+      return m[2] ? `${m[1]} · ${m[2]}` : `第${m[1]}篇`;
+    }
+    return ep.title;
+  }
+
+  function highlightQueryHtml(text, query) {
+    const safe = esc(text);
+    const q = String(query || '').trim();
+    if (!q) return safe;
+    const escapedRe = q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return safe.replace(new RegExp(escapedRe, 'gi'), (m) => `<mark class="renzu-mark">${m}</mark>`);
+  }
+
+  function buildRenzuTocHtml(episodes, chapters) {
+    const q = state.renzuQuery.trim();
+    if (q) {
+      const hits = store.searchRenzuEpisodes(q);
+      if (!hits.length) {
+        return `<div class="renzu-toc-empty">未找到包含「${esc(q)}」的篇目或段落</div>`;
+      }
+      return `
+        <div class="renzu-search-count">命中 ${hits.length} / ${episodes.length} 篇</div>
+        ${hits.map((item) => {
+          const isActive = item.index === state.renzuEpIdx;
+          const isRead = state.renzuReadSet.has(item.id);
+          return `
+            <button class="renzu-toc-item renzu-toc-hit ${isActive ? 'active' : ''}" data-renzu-ep="${item.index}" type="button">
+              <div class="renzu-toc-row">
+                <span class="renzu-toc-name">
+                  <span class="renzu-read-dot ${isActive ? 'current' : isRead ? 'read' : ''}"></span>
+                  ${highlightQueryHtml(shortEpisodeLabel(item), q)}
+                </span>
+                <span class="renzu-toc-wc">${item.wordCount}字</span>
+              </div>
+              ${item.matchSnippet ? `<div class="renzu-toc-snippet">${highlightQueryHtml(item.matchSnippet, q)}</div>` : ''}
+            </button>
+          `;
+        }).join('')}
+      `;
+    }
+
+    return chapters.map((chap) => {
+      const chapEps = chap.episodes || [];
+      if (!chapEps.length) return '';
+      const expanded = state.renzuExpandedChaps.has(chap.chapterNo);
+      const firstNo = chapEps[0].episodeNo;
+      const lastNo = chapEps[chapEps.length - 1].episodeNo;
+      const readInChap = chapEps.filter((e) => state.renzuReadSet.has(e.id)).length;
+      const hasCurrent = chapEps.some((e) => e.index === state.renzuEpIdx);
+      return `
+        <div class="renzu-chap-group ${expanded ? 'expanded' : ''}">
+          <button class="renzu-chap-toggle ${hasCurrent ? 'has-current' : ''}" data-renzu-toggle-ch="${chap.chapterNo}" type="button">
+            <span class="renzu-chap-arrow">${expanded ? '▾' : '▸'}</span>
+            <span class="renzu-chap-label">${esc(chap.title)}</span>
+            <span class="renzu-chap-meta">${firstNo}-${lastNo}篇${readInChap ? ` · ${readInChap}/${chapEps.length}` : ''}</span>
+          </button>
+          ${expanded ? `
+            <div class="renzu-chap-items">
+              ${chapEps.map((item) => {
+                const isActive = item.index === state.renzuEpIdx;
+                const isRead = state.renzuReadSet.has(item.id);
+                return `
+                  <button class="renzu-toc-item ${isActive ? 'active' : ''}" data-renzu-ep="${item.index}" type="button">
+                    <span class="renzu-toc-name">
+                      <span class="renzu-read-dot ${isActive ? 'current' : isRead ? 'read' : ''}"></span>
+                      ${esc(shortEpisodeLabel(item))}
+                    </span>
+                    <span class="renzu-toc-wc">${item.wordCount}字</span>
+                  </button>
+                `;
+              }).join('')}
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }).join('');
+  }
+
+  function updateRenzuTocOnly() {
+    const tocList = document.getElementById('renzuTocList');
+    if (!tocList) return;
+    const episodes = store.getRenzuEpisodes();
+    const chapters = store.getRenzuChapters();
+    tocList.innerHTML = buildRenzuTocHtml(episodes, chapters);
+    const clearBtn = document.getElementById('renzuSearchClear');
+    if (clearBtn) clearBtn.classList.toggle('hidden', !state.renzuQuery.trim());
+  }
+
+  function selectRenzuEpisode(idx, shouldScroll = true) {
+    const episodes = store.getRenzuEpisodes();
+    if (!episodes.length) return;
+    const safeIdx = Math.max(0, Math.min(episodes.length - 1, Number(idx) || 0));
+    const ep = episodes[safeIdx];
+    state.renzuEpIdx = safeIdx;
+    state.renzuMode = 'full';
+    state.renzuTocOpen = false;
+    if (ep) {
+      state.renzuReadSet.add(ep.id);
+      state.renzuExpandedChaps.add(ep.chapterNo);
+    }
+    saveRenzuPrefs();
+    renderRenzuPanel();
+    if (shouldScroll) {
+      const readerEl = document.getElementById('renzuReaderArticle');
+      if (readerEl && typeof readerEl.scrollIntoView === 'function') {
+        readerEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
+    }
+  }
+
   function renderRenzuPanel() {
     const el = document.getElementById('panel-renzu');
     const hasFull = store.hasFullRenzu();
@@ -530,82 +688,139 @@
     const isFull = state.renzuMode === 'full' && hasFull && episodes.length > 0;
 
     if (isFull) {
-      const ep = episodes[Math.max(0, Math.min(episodes.length - 1, state.renzuEpIdx))];
+      const safeIdx = Math.max(0, Math.min(episodes.length - 1, state.renzuEpIdx));
+      state.renzuEpIdx = safeIdx;
+      const ep = episodes[safeIdx];
+      if (ep && ep.id && !state.renzuReadSet.has(ep.id)) {
+        state.renzuReadSet.add(ep.id);
+        saveRenzuPrefs();
+      }
+      const curChap = chapters.find((c) => c.chapterNo === ep.chapterNo) || chapters[0];
+      const prevEp = safeIdx > 0 ? episodes[safeIdx - 1] : null;
+      const nextEp = safeIdx < episodes.length - 1 ? episodes[safeIdx + 1] : null;
+      const readCount = state.renzuReadSet.size;
+      const isFinalEp = safeIdx === episodes.length - 1;
+
       el.innerHTML = `
-        <div class="renzu-layout">
-          <aside class="renzu-sidebar">
+        <div class="renzu-layout ${state.renzuTocOpen ? 'toc-open' : ''}">
+          <aside class="renzu-sidebar" id="renzuSidebar">
             <div class="renzu-side-head">
-              <span>《人祖传》全 ${episodes.length} 篇</span>
-              <span style="font-size:11px;color:#9b8e7a">${(store.renzuFull.totalWordCount / 10000).toFixed(1)} 万字</span>
+              <div>
+                <div>《人祖传》全 ${episodes.length} 篇</div>
+                <div class="renzu-side-sub">五章全本 · ${(store.renzuFull.totalWordCount / 10000).toFixed(1)} 万字 · 已读 ${readCount}/${episodes.length}</div>
+              </div>
+              <button class="renzu-toc-close-btn" type="button" data-renzu-toc-toggle="1" aria-label="收起目录">✕</button>
             </div>
-            <div class="renzu-toc-list">
-              ${episodes.map((item, idx) => `
-                <button class="renzu-toc-item ${idx === state.renzuEpIdx ? 'active' : ''}" data-renzu-ep="${idx}" type="button">
-                  <span>${esc(item.title)}</span>
-                  <span style="opacity:0.6;flex-shrink:0">${item.wordCount}字</span>
-                </button>
-              `).join('')}
+            <div class="renzu-search-wrap">
+              <span class="renzu-search-ico">⌕</span>
+              <input id="renzuSearchInput" class="renzu-search-input" type="text" value="${esc(state.renzuQuery)}" placeholder="搜篇名、蛊虫或正文金句…" />
+              <button id="renzuSearchClear" class="renzu-search-clear ${state.renzuQuery.trim() ? '' : 'hidden'}" type="button" data-renzu-search-clear="1">✕</button>
+            </div>
+            <div class="renzu-toc-list" id="renzuTocList">
+              ${buildRenzuTocHtml(episodes, chapters)}
             </div>
           </aside>
 
-          <article class="renzu-reader theme-${state.renzuTheme}">
+          <article class="renzu-reader theme-${state.renzuTheme}" id="renzuReaderArticle">
             <div class="reader-toolbar">
-              <div style="display:flex;gap:8px">
+              <div class="reader-toolbar-group">
                 <button class="gold-btn" type="button" data-renzu-mode="full">完整正文 (${episodes.length}篇)</button>
                 <button class="ghost-btn" type="button" data-renzu-mode="guide">五章寓言精讲</button>
               </div>
-              <div style="display:flex;gap:8px">
-                <button class="ghost-btn" type="button" data-renzu-theme="1">${state.renzuTheme === 'ink' ? '切换宣纸护眼' : '切换玄墨暗夜'}</button>
+              <div class="reader-toolbar-group">
+                <button class="ghost-btn renzu-mobile-toc-btn" type="button" data-renzu-toc-toggle="1">${state.renzuTocOpen ? '收起目录' : `全篇目录 (${ep.episodeNo}/${episodes.length})`}</button>
+                <button class="ghost-btn" type="button" data-renzu-theme="1">${state.renzuTheme === 'ink' ? '宣纸护眼' : '玄墨暗夜'}</button>
                 <button class="ghost-btn" type="button" data-renzu-font="1">字号 ${state.renzuFont}px</button>
               </div>
             </div>
 
-            <div style="font-size:12px;color:#b89855">第 ${ep.episodeNo} 篇 / 共 ${episodes.length} 篇 · 约 ${ep.wordCount} 字 · 正文中虚线高亮蛊虫与人物可直接点击看卡</div>
+            <div class="reader-meta-line">
+              <span>${curChap ? esc(curChap.title) : `第 ${ep.chapterNo} 章`}</span>
+              <span>·</span>
+              <span>第 ${ep.episodeNo} 篇 / 共 ${episodes.length} 篇</span>
+              <span>·</span>
+              <span>约 ${ep.wordCount} 字</span>
+            </div>
             <h2 class="reader-title">${esc(ep.title)}</h2>
+            <div class="reader-tip">正文中虚线高亮的蛊虫与人物可直接点击查阅典藏卷宗</div>
 
             ${(ep.mentionedGu.length || ep.mentionedCharacters.length) ? `
-              <div class="chip-list" style="margin-bottom:18px">
+              <div class="chip-list" style="margin-bottom:20px">
                 ${ep.mentionedGu.map((g) => `<span class="entity-chip chip-gu" data-open-entity="gu:${esc(g.id)}">${esc(g.name)}</span>`).join('')}
                 ${ep.mentionedCharacters.map((c) => `<span class="entity-chip chip-character" data-open-entity="character:${esc(c.id)}">${esc(c.name)}</span>`).join('')}
               </div>
             ` : ''}
 
-            <div style="font-size:${state.renzuFont}px">
+            <div class="reader-body" style="font-size:${state.renzuFont}px">
               ${ep.paragraphs.map((p) => `<p class="reader-para">${renderAnnotatedParagraph(p)}</p>`).join('')}
             </div>
 
-            <div style="display:flex;justify-content:space-between;margin-top:26px;padding-top:16px;border-top:1px solid rgba(217,182,107,0.2)">
-              <button class="ghost-btn" type="button" data-renzu-ep="${state.renzuEpIdx - 1}" ${state.renzuEpIdx <= 0 ? 'disabled' : ''}>← 上一篇</button>
-              <button class="gold-btn" type="button" data-renzu-ep="${state.renzuEpIdx + 1}" ${state.renzuEpIdx >= episodes.length - 1 ? 'disabled' : ''}>下一篇 →</button>
+            ${isFinalEp ? `
+              <div class="renzu-colophon">
+                ※ 典籍注：《人祖传》原著连载至此篇（第五章第三十八节止，全三十八篇）。
+              </div>
+            ` : ''}
+
+            <div class="reader-pager">
+              <button class="ghost-btn reader-pager-btn" type="button" data-renzu-ep="${safeIdx - 1}" ${!prevEp ? 'disabled' : ''}>
+                ${prevEp ? `← 上一篇：${esc(shortEpisodeLabel(prevEp))}` : '← 已是开篇'}
+              </button>
+              <button class="gold-btn reader-pager-btn" type="button" data-renzu-ep="${safeIdx + 1}" ${!nextEp ? 'disabled' : ''}>
+                ${nextEp ? `下一篇：${esc(shortEpisodeLabel(nextEp))} →` : '已是终篇（全 38 篇）'}
+              </button>
             </div>
           </article>
         </div>
       `;
+
+      const renzuInput = document.getElementById('renzuSearchInput');
+      if (renzuInput) {
+        renzuInput.addEventListener('input', () => {
+          state.renzuQuery = renzuInput.value;
+          updateRenzuTocOnly();
+        });
+      }
     } else {
       const chap = chapters[Math.max(0, Math.min(chapters.length - 1, state.renzuGuideChapIdx))];
+      const chapEps = (chap && chap.episodes) || [];
+      const firstEp = chapEps[0] || null;
+      const lastEp = chapEps[chapEps.length - 1] || null;
       el.innerHTML = `
-        <div class="renzu-layout">
+        <div class="renzu-layout renzu-layout-guide">
           <aside class="renzu-sidebar">
-            <div class="renzu-side-head"><span>五章寓言精讲</span></div>
+            <div class="renzu-side-head">
+              <div>
+                <div>五章寓言精讲</div>
+                <div class="renzu-side-sub">结构化导读 · 共 5 章 21 节</div>
+              </div>
+            </div>
             <div class="renzu-toc-list">
               ${chapters.map((c, idx) => `
                 <button class="renzu-toc-item ${idx === state.renzuGuideChapIdx ? 'active' : ''}" data-renzu-chap="${idx}" type="button">
-                  <span>${esc(c.title)}</span>
+                  <span class="renzu-toc-name">${esc(c.title)}</span>
+                  ${c.episodes && c.episodes.length ? `<span class="renzu-toc-wc">${c.episodes.length}篇</span>` : ''}
                 </button>
               `).join('')}
             </div>
           </aside>
 
-          <article class="renzu-reader theme-${state.renzuTheme}">
+          <article class="renzu-reader theme-${state.renzuTheme}" id="renzuReaderArticle">
             <div class="reader-toolbar">
-              <div style="display:flex;gap:8px">
+              <div class="reader-toolbar-group">
                 ${hasFull ? `<button class="ghost-btn" type="button" data-renzu-mode="full">完整正文 (${episodes.length}篇)</button>` : ''}
                 <button class="gold-btn" type="button" data-renzu-mode="guide">五章寓言精讲</button>
               </div>
-              <button class="ghost-btn" type="button" data-renzu-theme="1">${state.renzuTheme === 'ink' ? '切换宣纸护眼' : '切换玄墨暗夜'}</button>
+              <button class="ghost-btn" type="button" data-renzu-theme="1">${state.renzuTheme === 'ink' ? '宣纸护眼' : '玄墨暗夜'}</button>
             </div>
             <h2 class="reader-title">${esc(chap.title)}</h2>
             <div class="quote-box">${esc(chap.theme)}</div>
+            ${firstEp ? `
+              <div class="renzu-guide-jump">
+                <button class="gold-btn" type="button" data-renzu-ep="${firstEp.index}">
+                  直读本章完整正文（第 ${firstEp.episodeNo}–${lastEp.episodeNo} 篇 · 共 ${chapEps.length} 篇）→
+                </button>
+              </div>
+            ` : ''}
             ${chap.sections.map((sec) => `
               <div class="dossier-sec">
                 <div class="dossier-sec-h" style="font-size:15px">${esc(sec.title)}</div>
@@ -874,9 +1089,34 @@
       return;
     }
     if (e.target.closest('[data-renzu-ep]')) {
-      state.renzuEpIdx = Number(e.target.closest('[data-renzu-ep]').dataset.renzuEp);
+      const btn = e.target.closest('[data-renzu-ep]');
+      if (btn.disabled) return;
+      selectRenzuEpisode(Number(btn.dataset.renzuEp), true);
+      return;
+    }
+    if (e.target.closest('[data-renzu-toggle-ch]')) {
+      const chNo = Number(e.target.closest('[data-renzu-toggle-ch]').dataset.renzuToggleCh);
+      if (state.renzuExpandedChaps.has(chNo)) {
+        state.renzuExpandedChaps.delete(chNo);
+      } else {
+        state.renzuExpandedChaps.add(chNo);
+      }
+      updateRenzuTocOnly();
+      return;
+    }
+    if (e.target.closest('[data-renzu-toc-toggle]')) {
+      state.renzuTocOpen = !state.renzuTocOpen;
       renderRenzuPanel();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    if (e.target.closest('[data-renzu-search-clear]')) {
+      state.renzuQuery = '';
+      const renzuInput = document.getElementById('renzuSearchInput');
+      if (renzuInput) {
+        renzuInput.value = '';
+        renzuInput.focus();
+      }
+      updateRenzuTocOnly();
       return;
     }
     if (e.target.closest('[data-renzu-chap]')) {
@@ -886,16 +1126,20 @@
     }
     if (e.target.closest('[data-renzu-mode]')) {
       state.renzuMode = e.target.closest('[data-renzu-mode]').dataset.renzuMode;
+      state.renzuTocOpen = false;
+      saveRenzuPrefs();
       renderRenzuPanel();
       return;
     }
     if (e.target.closest('[data-renzu-theme]')) {
       state.renzuTheme = state.renzuTheme === 'ink' ? 'paper' : 'ink';
+      saveRenzuPrefs();
       renderRenzuPanel();
       return;
     }
     if (e.target.closest('[data-renzu-font]')) {
       state.renzuFont = state.renzuFont === 15 ? 17 : state.renzuFont === 17 ? 19 : 15;
+      saveRenzuPrefs();
       renderRenzuPanel();
       return;
     }

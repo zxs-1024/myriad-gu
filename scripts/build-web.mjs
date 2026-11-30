@@ -17,6 +17,7 @@ const COPY_FILES = [
   'data/events.js',
   'data/relations.js',
   'data/renzu-meta.js',
+  'subpackages/renzu/data/renzu-full.js',
 ];
 
 const COPY_IMG_DIRS = [
@@ -57,12 +58,7 @@ function buildIndexHtml() {
   let html = fs.readFileSync(path.join(ROOT, 'preview.html'), 'utf8');
   html = html.replace(
     '<title>蛊界典籍 · 万蛊图录（微信小程序同源预览）</title>',
-    '<title>蛊界典籍 · 万蛊图录</title>\n  <meta name="description" content="《蛊真人》主题玄墨金箔典藏图鉴：万蛊图录（98录全原画与蛊方）、五域群像、编年纪事、宿命星图与《人祖传》寓言导读。" />'
-  );
-  // 公开版剔除本地 PDF 导入的版权全文脚本，优雅降级展示内置五章 21 节结构化寓言导读
-  html = html.replace(
-    /\s*<!-- 本地导入的《人祖传》38篇完整正文[\s\S]*?<script src="\.\/web\/renzu-full\.local\.js"[^>]*><\/script>\n?/,
-    '\n  <script>window.__renzuLocalMissing=true;</script>\n'
+    '<title>蛊界典籍 · 万蛊图录</title>\n  <meta name="description" content="《蛊真人》主题玄墨金箔典藏图鉴：万蛊图录（98录全原画与蛊方）、五域群像、编年纪事、宿命星图与《人祖传》全38篇完整阅读器。" />'
   );
   fs.writeFileSync(path.join(OUT_DIR, 'index.html'), html, 'utf8');
 }

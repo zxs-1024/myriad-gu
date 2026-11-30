@@ -324,16 +324,41 @@ test('若正式数据集已存在，则完整通过引用闭环与规模校验',
   const fitHits = prodStore.queryGu({ keyword: '太古光辉' });
   assert.ok(fitHits.some((g) => g.id === 'fixed-immortal-travel'), '按「太古光辉」检索应命中定仙游');
 
-  // 若本地已导入《人祖传》全文分包，则一并校验按篇解析与实体高亮
-  const localRenzuPath = path.join(ROOT, 'subpackages/renzu/data/renzu-full.local.js');
-  if (fs.existsSync(localRenzuPath)) {
-    dataset.renzuFull = require(localRenzuPath);
-    const store = new CodexStore(dataset);
-    assert.equal(store.hasFullRenzu(), true);
-    const episodes = store.getRenzuEpisodes();
-    assert.ok(episodes.length >= 30, `本地《人祖传》应至少 30 篇，当前 ${episodes.length}`);
-    assert.ok(episodes[0].paragraphs.length > 0);
-    const segs = store.annotateTextSegments(episodes[0].paragraphs[0]);
-    assert.ok(Array.isArray(segs) && segs.length > 0);
+  // 校验正式内置《人祖传》全 38 篇典藏数据、原著五章分界、零水印与全文检索
+  const renzuFullPath = path.join(ROOT, 'subpackages/renzu/data/renzu-full.js');
+  assert.equal(fs.existsSync(renzuFullPath), true, '正式内置《人祖传》全本文件应存在');
+  dataset.renzuFull = require(renzuFullPath);
+  const fullStore = new CodexStore(dataset);
+  assert.equal(fullStore.hasFullRenzu(), true);
+  const episodes = fullStore.getRenzuEpisodes();
+  assert.equal(episodes.length, 38, `《人祖传》应完整包含 38 篇，当前 ${episodes.length}`);
+  assert.deepEqual(
+    episodes.map((e) => e.episodeNo),
+    Array.from({ length: 38 }, (_, i) => i + 1),
+    '《人祖传》篇号应为 1~38 连续无缺漏'
+  );
+  const chapters = fullStore.getRenzuChapters();
+  assert.deepEqual(
+    chapters.map((c) => c.episodes.length),
+    [6, 6, 10, 8, 8],
+    '《人祖传》五章篇数分布应符合原著分界（6/6/10/8/8）'
+  );
+  const noiseRe = /抖音|快手|无足鸟|博主|牟利|未完！|封杀断更/;
+  for (const ep of episodes) {
+    assert.ok(ep.paragraphs.length > 0, `第 ${ep.episodeNo} 篇段落不应为空`);
+    for (const p of ep.paragraphs) {
+      assert.equal(noiseRe.test(p), false, `第 ${ep.episodeNo} 篇残留水印或杂文: ${p.slice(0, 40)}`);
+    }
   }
+  assert.ok(episodes[0].paragraphs.at(-1).includes('面对困境，就把心交给希望'), '第 1 篇原著金句应完整保留');
+  assert.ok(episodes[37].paragraphs.at(-1).includes('单个的自己蛊本来就是很渺小'), '第 38 篇结尾应干净停在原著断更处');
+
+  const segs = fullStore.annotateTextSegments(episodes[0].paragraphs[0]);
+  assert.ok(Array.isArray(segs) && segs.length > 0);
+
+  const searchHits = fullStore.searchRenzuEpisodes('逆流河');
+  assert.ok(searchHits.length >= 2, '检索「逆流河」应命中多篇正文');
+  assert.ok(searchHits.some((h) => h.episodeNo === 26), '检索「逆流河」应命中第 26 篇《坚持》');
+  assert.ok(searchHits.every((h) => typeof h.matchSnippet === 'string' && h.matchSnippet.includes('逆流河')));
+  assert.equal(fullStore.searchRenzuEpisodes('不存在的测试词xyz').length, 0);
 });

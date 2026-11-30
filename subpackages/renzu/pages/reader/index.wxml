@@ -15,11 +15,11 @@
   <!-- 模式一：38 篇完整正文沉浸阅读（文中蛊虫/人物自动高亮可点） -->
   <block wx:if="{{mode === 'full' && currentEpisode}}">
     <view class="article-wrap">
-      <view class="ep-index">第 {{currentEpisode.episodeNo}} 篇 / 共 {{episodes.length}} 篇 · 约 {{currentEpisode.wordCount}} 字</view>
+      <view class="ep-index">{{currentChapterTitle}} · 第 {{currentEpisode.episodeNo}}/{{episodes.length}} 篇 · 约 {{currentEpisode.wordCount}} 字</view>
       <view class="ep-title">{{currentEpisode.title}}</view>
 
       <view class="ep-mentioned" wx:if="{{currentEpisode.mentionedGu.length || currentEpisode.mentionedCharacters.length}}">
-        <view class="mentioned-label">本篇涉及蛊虫与人物（正文金字亦可直点看卡）</view>
+        <view class="mentioned-label">本篇涉及蛊虫与人物（正文高亮亦可直点看卡）</view>
         <view class="chip-wrap">
           <view
             wx:for="{{currentEpisode.mentionedGu}}"
@@ -59,15 +59,19 @@
         </view>
       </view>
 
+      <view class="ep-colophon" wx:if="{{isFinalEpisode}}">
+        ※ 典籍注：《人祖传》原著连载至此篇（第五章第三十八节止，全三十八篇）。
+      </view>
+
       <view class="ep-pager">
         <view class="ghost-btn {{currentEpisodeIdx === 0 ? 'disabled' : ''}}" bindtap="onPrevEpisode">上一篇</view>
-        <view class="ghost-btn" bindtap="onToggleToc">全篇目录</view>
+        <view class="ghost-btn" bindtap="onToggleToc">目录 {{readCount}}/{{episodes.length}}</view>
         <view class="gold-btn {{currentEpisodeIdx >= episodes.length - 1 ? 'disabled' : ''}}" bindtap="onNextEpisode">下一篇</view>
       </view>
     </view>
   </block>
 
-  <!-- 模式二：五章结构化寓言精讲（未导入本地正文时的默认保底视图） -->
+  <!-- 模式二：五章结构化寓言精讲 -->
   <block wx:else>
     <scroll-view scroll-x class="guide-tabs" enable-flex>
       <view
@@ -84,6 +88,12 @@
     <view class="article-wrap" wx:if="{{chapters[currentChapterIdx]}}">
       <view class="ep-title">{{chapters[currentChapterIdx].title}}</view>
       <view class="guide-theme">{{chapters[currentChapterIdx].theme}}</view>
+
+      <view class="guide-jump-wrap" wx:if="{{hasFullText}}">
+        <view class="gold-btn" data-chapter="{{chapters[currentChapterIdx].chapterNo}}" bindtap="onJumpChapterFull">
+          直读本章完整正文 →
+        </view>
+      </view>
 
       <view class="guide-sec" wx:for="{{chapters[currentChapterIdx].sections}}" wx:key="id">
         <view class="guide-sec-title">{{item.title}}</view>
@@ -117,21 +127,62 @@
     </view>
   </block>
 
-  <!-- 38 篇目录抽屉 -->
+  <!-- 五章分组 + 搜索目录抽屉 -->
   <view class="toc-mask" wx:if="{{tocVisible}}" bindtap="onToggleToc">
     <view class="toc-drawer" catchtap="noop">
-      <view class="toc-head">《人祖传》全 {{episodes.length}} 篇目录</view>
+      <view class="toc-head">
+        <text>《人祖传》全 {{episodes.length}} 篇</text>
+        <text class="toc-progress">已读 {{readCount}}/{{episodes.length}}</text>
+      </view>
+      <view class="toc-search-bar">
+        <input
+          class="toc-search-input"
+          value="{{tocQuery}}"
+          placeholder="搜篇名、蛊虫或正文金句…"
+          placeholder-style="color:#8f826e"
+          bindinput="onTocSearchInput"
+        />
+        <view wx:if="{{tocQuery}}" class="toc-search-clear" catchtap="onClearTocSearch">✕</view>
+      </view>
       <scroll-view scroll-y class="toc-scroll">
-        <view
-          wx:for="{{episodes}}"
-          wx:key="id"
-          class="toc-item {{index === currentEpisodeIdx ? 'active' : ''}}"
-          data-idx="{{index}}"
-          catchtap="onSelectEpisode"
-        >
-          <text class="toc-t">{{item.title}}</text>
-          <text class="toc-w">{{item.wordCount}}字</text>
-        </view>
+        <block wx:if="{{tocQuery}}">
+          <view wx:if="{{!tocSearchResults.length}}" class="toc-empty">未找到匹配篇目</view>
+          <view
+            wx:for="{{tocSearchResults}}"
+            wx:key="id"
+            class="toc-item toc-item-col {{item.isCurrent ? 'active' : ''}}"
+            data-idx="{{item.index}}"
+            catchtap="onSelectEpisode"
+          >
+            <view class="toc-item-top">
+              <text class="toc-t">{{item.shortTitle}}</text>
+              <text class="toc-w">{{item.wordCount}}字</text>
+            </view>
+            <view wx:if="{{item.matchSnippet}}" class="toc-snippet">{{item.matchSnippet}}</view>
+          </view>
+        </block>
+        <block wx:else>
+          <view wx:for="{{tocGroups}}" wx:key="chapterNo" class="toc-group">
+            <view class="toc-group-head">
+              <text class="toc-group-title">{{item.title}}</text>
+              <text class="toc-group-range">{{item.rangeText}}</text>
+            </view>
+            <view
+              wx:for="{{item.episodes}}"
+              wx:for-item="ep"
+              wx:key="id"
+              class="toc-item {{ep.isCurrent ? 'active' : ''}}"
+              data-idx="{{ep.index}}"
+              catchtap="onSelectEpisode"
+            >
+              <view class="toc-t-wrap">
+                <view class="toc-dot {{ep.isCurrent ? 'current' : ep.isRead ? 'read' : ''}}"></view>
+                <text class="toc-t">{{ep.shortTitle}}</text>
+              </view>
+              <text class="toc-w">{{ep.wordCount}}字</text>
+            </view>
+          </view>
+        </block>
       </scroll-view>
     </view>
   </view>

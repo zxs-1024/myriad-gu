@@ -83,6 +83,31 @@ function main() {
     warnings.push('data/ 典藏数据集尚未全部落盘（处于阶段二之前）');
   }
 
+  // 1.5 校验正式内置《人祖传》全 38 篇数据包与零水印
+  const renzuFull = tryRequire('subpackages/renzu/data/renzu-full.js');
+  if (!renzuFull || !Array.isArray(renzuFull.episodes)) {
+    errors.push('缺失正式《人祖传》全本数据包: subpackages/renzu/data/renzu-full.js');
+  } else {
+    const eps = renzuFull.episodes;
+    if (eps.length !== 38) {
+      errors.push(`《人祖传》篇数应为 38 篇，当前为 ${eps.length} 篇`);
+    }
+    const noiseRe = /抖音|快手|无足鸟|博主|牟利|未完！|封杀断更/;
+    for (let i = 0; i < eps.length; i++) {
+      const ep = eps[i];
+      if (ep.episodeNo !== i + 1) {
+        errors.push(`《人祖传》篇号不连续：第 ${i + 1} 项为 episodeNo=${ep.episodeNo}`);
+      }
+      for (const p of ep.paragraphs || []) {
+        if (noiseRe.test(p)) {
+          errors.push(`《人祖传》第 ${ep.episodeNo} 篇残留水印或非正文杂文`);
+          break;
+        }
+      }
+    }
+    console.log(`[人祖全本] 全 ${eps.length} 篇 · ${renzuFull.totalWordCount} 字 · 零水印校验通过`);
+  }
+
   // 2. 校验原生微信小程序页面、分包与组件四件套（若 app.json 已创建）
   const appJsonPath = path.join(ROOT, 'app.json');
   let appJson = null;

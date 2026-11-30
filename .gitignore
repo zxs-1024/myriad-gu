@@ -5,5 +5,3 @@ dist-web/
 dist-web.zip
 *.local.js
 *.log
-subpackages/renzu/data/renzu-full.local.js
-web/renzu-full.local.js
