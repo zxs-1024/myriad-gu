@@ -1,3 +1,46 @@
+/* 顶部分段模式切换条（雕漆托盘 + 鎏金选中态） */
+.mode-segment {
+  margin-top: 20rpx;
+  display: flex;
+  padding: 6rpx;
+  border-radius: 16rpx;
+  background: #100d0a;
+  border: 1rpx solid rgba(217, 182, 107, 0.3);
+  box-shadow:
+    inset 0 2rpx 8rpx rgba(0, 0, 0, 0.6),
+    0 4rpx 12rpx rgba(0, 0, 0, 0.32);
+}
+
+.segment-tab {
+  flex: 1;
+  text-align: center;
+  padding: 14rpx 12rpx;
+  border-radius: 12rpx;
+  font-size: 25rpx;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: #c8bba4;
+  letter-spacing: 1rpx;
+  transition: transform 0.15s cubic-bezier(0.22, 1, 0.36, 1),
+    background 0.18s ease,
+    color 0.18s ease;
+}
+
+.segment-tab:active {
+  transform: scale(0.98);
+}
+
+.segment-tab.is-active {
+  color: #15120c;
+  font-weight: 700;
+  background: linear-gradient(180deg, #f6dc95 0%, #dca84e 54%, #bc8a33 100%);
+  box-shadow:
+    inset 0 1rpx 0 rgba(255, 252, 236, 0.78),
+    0 4rpx 12rpx rgba(217, 168, 72, 0.28),
+    0 2rpx 0 #7f591c;
+}
+
+/* 编年纪事时间轴 */
 .timeline {
   padding: 20rpx 26rpx calc(48rpx + constant(safe-area-inset-bottom));
   padding: 20rpx 26rpx calc(48rpx + env(safe-area-inset-bottom));
@@ -130,4 +173,210 @@
 
 .event-foot:active {
   opacity: 0.72;
+}
+
+/* 原著诗词样式（古籍典藏卷页） */
+.filter-pill.active .poem-dot {
+  box-shadow: 0 0 0 2rpx rgba(21, 18, 12, 0.42);
+}
+
+.pill-count {
+  margin-left: 8rpx;
+  font-size: 20rpx;
+  font-variant-numeric: tabular-nums;
+  opacity: 0.85;
+}
+
+.poem-cat-banner {
+  margin: 6rpx 28rpx 8rpx;
+  padding: 12rpx 18rpx;
+  border-radius: 12rpx;
+  background: rgba(232, 189, 86, 0.09);
+  border: 1rpx solid rgba(232, 189, 86, 0.26);
+  font-size: 22rpx;
+  color: #e4d4b4;
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+  line-height: 1.5;
+}
+
+.cat-banner-mark {
+  color: #e8bd56;
+  font-size: 22rpx;
+  flex-shrink: 0;
+}
+
+.poem-list {
+  padding: 14rpx 26rpx calc(56rpx + constant(safe-area-inset-bottom));
+  padding: 14rpx 26rpx calc(56rpx + env(safe-area-inset-bottom));
+}
+
+.poem-card {
+  margin-bottom: 26rpx;
+  padding: 24rpx 24rpx 22rpx;
+  border-radius: 22rpx;
+  background:
+    radial-gradient(circle at 88% 8%, rgba(232, 189, 86, 0.1), transparent 46%),
+    linear-gradient(168deg, #221d16 0%, #171410 56%, #120f0c 100%);
+  border: 1rpx solid rgba(217, 182, 107, 0.34);
+  box-shadow:
+    0 14rpx 30rpx rgba(0, 0, 0, 0.52),
+    inset 0 1rpx 0 rgba(255, 240, 198, 0.16);
+}
+
+.poem-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12rpx;
+  flex-wrap: wrap;
+}
+
+.poem-cat-tag {
+  font-size: 20rpx;
+  font-weight: 700;
+  padding: 4rpx 14rpx;
+  border-radius: 999rpx;
+  border: 1rpx solid;
+  background: rgba(11, 10, 8, 0.78);
+  flex-shrink: 0;
+}
+
+.poem-chapter {
+  font-size: 21rpx;
+  font-variant-numeric: tabular-nums;
+  color: #c8b99f;
+  flex: 1;
+  text-align: right;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.poem-header {
+  margin-top: 14rpx;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14rpx;
+  flex-wrap: wrap;
+}
+
+.poem-title {
+  font-size: 33rpx;
+  font-weight: 700;
+  color: #f7df9d;
+  letter-spacing: 2rpx;
+}
+
+.poem-author {
+  font-size: 22rpx;
+  font-weight: 600;
+  color: #d6b468;
+  flex-shrink: 0;
+}
+
+/* 诗句古籍碑帖框 */
+.poem-verses {
+  position: relative;
+  margin-top: 16rpx;
+  padding: 24rpx 24rpx 22rpx 28rpx;
+  border-radius: 16rpx;
+  border-left: 5rpx solid #e8bd56;
+  border-top: 1rpx solid rgba(217, 182, 107, 0.24);
+  border-right: 1rpx solid rgba(217, 182, 107, 0.2);
+  border-bottom: 1rpx solid rgba(217, 182, 107, 0.24);
+  background:
+    radial-gradient(circle at 20% 50%, rgba(232, 189, 86, 0.08), transparent 62%),
+    linear-gradient(180deg, #14110d 0%, #100e0b 100%);
+  box-shadow: inset 0 2rpx 12rpx rgba(0, 0, 0, 0.56);
+}
+
+.verse-corner {
+  position: absolute;
+  width: 16rpx;
+  height: 16rpx;
+  border-color: rgba(232, 189, 86, 0.52);
+  border-style: solid;
+  pointer-events: none;
+}
+
+.verse-tl {
+  top: 8rpx;
+  right: 8rpx;
+  border-width: 2rpx 2rpx 0 0;
+}
+
+.verse-br {
+  bottom: 8rpx;
+  right: 8rpx;
+  border-width: 0 2rpx 2rpx 0;
+}
+
+.poem-line {
+  font-size: 29rpx;
+  font-weight: 500;
+  color: #f8eed6;
+  line-height: 1.88;
+  letter-spacing: 2rpx;
+}
+
+.poem-block {
+  margin-top: 16rpx;
+}
+
+.poem-block-label {
+  font-size: 20rpx;
+  font-weight: 700;
+  color: #d6b468;
+  letter-spacing: 2rpx;
+  margin-bottom: 6rpx;
+}
+
+.poem-block-text {
+  font-size: 24rpx;
+  color: #e2d8c7;
+  line-height: 1.66;
+}
+
+.poem-commentary {
+  padding: 14rpx 16rpx;
+  border-radius: 14rpx;
+  background: rgba(217, 182, 107, 0.08);
+  border: 1rpx solid rgba(217, 182, 107, 0.22);
+}
+
+.poem-tags {
+  margin-top: 14rpx;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10rpx;
+}
+
+.poem-tag {
+  font-size: 20rpx;
+  color: #cfc0a4;
+  padding: 3rpx 12rpx;
+  border-radius: 999rpx;
+  background: rgba(217, 182, 107, 0.09);
+  border: 1rpx solid rgba(217, 182, 107, 0.24);
+}
+
+.poem-entities {
+  margin-top: 18rpx;
+  padding-top: 14rpx;
+  border-top: 1rpx solid rgba(217, 182, 107, 0.18);
+}
+
+.empty-reset-btn {
+  display: inline-flex;
+  margin-top: 24rpx;
+  padding: 14rpx 28rpx;
+  border-radius: 12rpx;
+  font-size: 24rpx;
+  font-weight: 600;
+  color: #f6dc95;
+  background: rgba(232, 189, 86, 0.14);
+  border: 1rpx solid rgba(232, 189, 86, 0.48);
 }

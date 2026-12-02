@@ -12,8 +12,11 @@
   background: linear-gradient(180deg, #231e17 0%, #16130f 56%, #12100c 100%);
   border-top: 2rpx solid rgba(246, 220, 149, 0.56);
   border-radius: 32rpx 32rpx 0 0;
-  padding: 20rpx 32rpx calc(44rpx + constant(safe-area-inset-bottom));
-  padding: 20rpx 32rpx calc(44rpx + env(safe-area-inset-bottom));
+  padding: 20rpx 32rpx calc(40rpx + constant(safe-area-inset-bottom));
+  padding: 20rpx 32rpx calc(40rpx + env(safe-area-inset-bottom));
+  max-height: 86vh;
+  display: flex;
+  flex-direction: column;
   box-shadow:
     0 -18rpx 48rpx rgba(0, 0, 0, 0.74),
     inset 0 1rpx 0 rgba(255, 244, 208, 0.24);
@@ -24,13 +27,37 @@
   height: 8rpx;
   border-radius: 999rpx;
   background: rgba(232, 189, 86, 0.48);
-  margin: 0 auto 22rpx;
+  margin: 0 auto 18rpx;
+  flex-shrink: 0;
+}
+
+.sheet-nav-row {
+  margin-bottom: 14rpx;
+  flex-shrink: 0;
+}
+
+.sheet-back-btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 6rpx 16rpx;
+  border-radius: 999rpx;
+  font-size: 21rpx;
+  font-weight: 600;
+  color: #f6dc95;
+  background: rgba(232, 189, 86, 0.14);
+  border: 1rpx solid rgba(232, 189, 86, 0.42);
+}
+
+.sheet-back-btn:active {
+  transform: scale(0.97);
+  opacity: 0.84;
 }
 
 .sheet-head {
   display: flex;
   align-items: center;
   gap: 20rpx;
+  flex-shrink: 0;
 }
 
 .sheet-sigil {
@@ -163,20 +190,21 @@
 }
 
 .sheet-quote {
-  margin-top: 20rpx;
-  padding: 16rpx 20rpx;
+  margin-top: 16rpx;
+  padding: 14rpx 18rpx;
   border-left: 5rpx solid #e8bd56;
   border-radius: 0 12rpx 12rpx 0;
   background: linear-gradient(90deg, rgba(232, 189, 86, 0.12), rgba(232, 189, 86, 0.03));
   color: #f4da93;
   font-size: 24rpx;
-  line-height: 1.58;
+  line-height: 1.56;
+  flex-shrink: 0;
 }
 
 .sheet-body {
-  margin-top: 18rpx;
-  max-height: 360rpx;
-  overflow-y: auto;
+  margin-top: 16rpx;
+  max-height: 48vh;
+  flex: 1;
 }
 
 .sheet-row {
@@ -191,10 +219,290 @@
   font-weight: 600;
 }
 
+/* 抽屉内升炼蛊方与关联诗词卡片 */
+.sheet-sub-card {
+  margin-top: 16rpx;
+  padding: 16rpx;
+  border-radius: 16rpx;
+  background: rgba(14, 12, 9, 0.82);
+  border: 1rpx solid rgba(217, 182, 107, 0.28);
+}
+
+.sub-card-title {
+  font-size: 22rpx;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #f0d082;
+  letter-spacing: 1.5rpx;
+  margin-bottom: 12rpx;
+}
+
+.ref-group {
+  margin-bottom: 14rpx;
+}
+
+.ref-group:last-child {
+  margin-bottom: 0;
+}
+
+.ref-group-h {
+  font-size: 20rpx;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: #c8b89b;
+  margin-bottom: 8rpx;
+}
+
+.mini-recipe {
+  padding: 12rpx 14rpx;
+  margin-bottom: 10rpx;
+  border-radius: 12rpx;
+  background: rgba(34, 28, 21, 0.88);
+  border: 1rpx solid rgba(217, 182, 107, 0.22);
+}
+
+.mini-recipe:last-child {
+  margin-bottom: 0;
+}
+
+.mini-recipe-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10rpx;
+  margin-bottom: 8rpx;
+}
+
+.mini-recipe-name {
+  font-size: 23rpx;
+  font-weight: 700;
+  color: #f6e2b4;
+}
+
+.mini-type-tag {
+  font-size: 18rpx;
+  font-weight: 600;
+  padding: 2rpx 10rpx;
+  border-radius: 999rpx;
+  border: 1rpx solid;
+  flex-shrink: 0;
+}
+
+.mini-formula-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 10rpx;
+  margin-top: 6rpx;
+}
+
+.mini-k {
+  font-size: 19rpx;
+  font-weight: 600;
+  color: #d6b468;
+  width: 48rpx;
+  flex-shrink: 0;
+  padding-top: 5rpx;
+}
+
+.mini-chips {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8rpx;
+}
+
+.mini-gu-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6rpx;
+  padding: 5rpx 11rpx;
+  border-radius: 8rpx;
+  font-size: 20rpx;
+  font-variant-numeric: tabular-nums;
+}
+
+.mini-gu-chip.is-linked {
+  color: #e4f3fc;
+  background: rgba(91, 169, 214, 0.16);
+  border: 1rpx solid rgba(130, 194, 232, 0.44);
+}
+
+.mini-gu-chip.is-main.is-linked {
+  color: #faecc4;
+  background: rgba(232, 189, 86, 0.18);
+  border-color: rgba(246, 220, 149, 0.52);
+}
+
+.mini-gu-chip.is-linked:active {
+  transform: scale(0.97);
+  opacity: 0.85;
+}
+
+.mini-gu-chip.is-unlinked {
+  color: #bfb39f;
+  background: rgba(42, 36, 29, 0.72);
+  border: 1rpx dashed rgba(183, 170, 150, 0.34);
+}
+
+.mini-mat-chip {
+  padding: 4rpx 10rpx;
+  border-radius: 8rpx;
+  font-size: 19rpx;
+  color: #d6c8b0;
+  background: rgba(168, 134, 82, 0.12);
+  border: 1rpx solid rgba(196, 160, 102, 0.28);
+}
+
+.mini-target-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6rpx;
+  padding: 7rpx 14rpx;
+  border-radius: 10rpx;
+  font-size: 21rpx;
+  font-variant-numeric: tabular-nums;
+  background: linear-gradient(180deg, rgba(232, 189, 86, 0.18), rgba(160, 118, 42, 0.1));
+  border: 1rpx solid rgba(246, 220, 149, 0.48);
+  color: #f8e8be;
+}
+
+.mini-target-chip:active {
+  transform: scale(0.97);
+  opacity: 0.85;
+}
+
+.target-arrow {
+  color: #f6dc95;
+  font-weight: 700;
+}
+
+.target-name {
+  font-weight: 700;
+}
+
+.mini-chain {
+  padding: 10rpx 12rpx;
+  margin-bottom: 8rpx;
+  border-radius: 12rpx;
+  background: rgba(34, 28, 21, 0.76);
+  border: 1rpx solid rgba(217, 182, 107, 0.22);
+}
+
+.mini-chain:last-child {
+  margin-bottom: 0;
+}
+
+.mini-chain-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10rpx;
+  margin-bottom: 8rpx;
+}
+
+.mini-chain-name {
+  font-size: 22rpx;
+  font-weight: 700;
+  color: #f0d797;
+}
+
+.mini-chain-span {
+  font-size: 19rpx;
+  font-variant-numeric: tabular-nums;
+  color: #d6b468;
+  flex-shrink: 0;
+}
+
+.mini-chain-stages {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6rpx;
+}
+
+.mini-stage-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5rpx;
+  padding: 5rpx 10rpx;
+  border-radius: 8rpx;
+  font-size: 20rpx;
+  font-variant-numeric: tabular-nums;
+  color: #e6ddcc;
+  background: rgba(18, 15, 11, 0.9);
+  border: 1rpx solid rgba(217, 182, 107, 0.34);
+}
+
+.mini-stage-pill.is-current {
+  border-color: #f6dc95;
+  background: rgba(232, 189, 86, 0.22);
+  color: #fff2cc;
+  font-weight: 700;
+}
+
+.mini-stage-arrow {
+  font-size: 19rpx;
+  color: #d6b468;
+}
+
+/* 抽屉关联诗词 */
+.mini-poem {
+  padding: 12rpx 14rpx;
+  margin-bottom: 10rpx;
+  border-radius: 12rpx;
+  background: rgba(30, 25, 19, 0.88);
+  border-left: 4rpx solid #e8bd56;
+}
+
+.mini-poem:last-child {
+  margin-bottom: 0;
+}
+
+.mini-poem-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10rpx;
+}
+
+.mini-poem-title {
+  font-size: 24rpx;
+  font-weight: 700;
+  color: #f7df9d;
+}
+
+.mini-poem-cat {
+  font-size: 18rpx;
+  padding: 2rpx 10rpx;
+  border-radius: 999rpx;
+  border: 1rpx solid;
+  flex-shrink: 0;
+}
+
+.mini-poem-author {
+  margin-top: 4rpx;
+  font-size: 19rpx;
+  color: #c2b49d;
+}
+
+.mini-poem-verses {
+  margin-top: 8rpx;
+  padding-top: 8rpx;
+  border-top: 1rpx solid rgba(217, 182, 107, 0.16);
+}
+
+.mini-poem-line {
+  font-size: 23rpx;
+  color: #f6ebd2;
+  line-height: 1.72;
+  letter-spacing: 1rpx;
+}
+
 .sheet-footer {
-  margin-top: 26rpx;
+  margin-top: 22rpx;
   display: flex;
   gap: 16rpx;
+  flex-shrink: 0;
 }
 
 .sheet-btn {

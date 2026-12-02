@@ -1,6 +1,7 @@
 {
   "navigationBarTitleText": "万蛊图录",
   "usingComponents": {
-    "codex-card": "/components/codex-card/index"
+    "codex-card": "/components/codex-card/index",
+    "entity-sheet": "/components/entity-sheet/index"
   }
 }

@@ -1,69 +1,232 @@
-<view class="sheet-mask" wx:if="{{visible && entity}}" bindtap="onClose">
+<view class="sheet-mask" wx:if="{{visible && displayEntity}}" bindtap="onClose">
   <view class="sheet-panel" catchtap="noop">
     <view class="sheet-handle"></view>
 
+    <view class="sheet-nav-row" wx:if="{{history.length}}">
+      <view class="sheet-back-btn" bindtap="onBackHistory">← 返回上卷（{{history[history.length - 1].name || history[history.length - 1].title}}）</view>
+    </view>
+
     <view class="sheet-head">
-      <view class="sheet-art-wrap" wx:if="{{entity.image}}" catchtap="onPreviewImage">
-        <view class="sheet-art-frame" style="border-color: {{entity.rankBorder || '#87653A'}};">
-          <image class="sheet-art-img" src="{{entity.image}}" mode="aspectFill" lazy-load="{{true}}" />
+      <view class="sheet-art-wrap" wx:if="{{displayEntity.image}}" catchtap="onPreviewImage">
+        <view class="sheet-art-frame" style="border-color: {{displayEntity.rankBorder || '#87653A'}};">
+          <image class="sheet-art-img" src="{{displayEntity.image}}" mode="aspectFill" lazy-load="{{true}}" />
           <view class="sheet-zoom-corner">⤢</view>
         </view>
         <text class="sheet-zoom-hint">点击查看大图</text>
       </view>
-      <image wx:elif="{{entity.sigilUri}}" class="sheet-sigil" src="{{entity.sigilUri}}" mode="aspectFit" />
+      <image wx:elif="{{displayEntity.sigilUri}}" class="sheet-sigil" src="{{displayEntity.sigilUri}}" mode="aspectFit" />
       <view class="sheet-title-col">
-        <view class="sheet-title">{{entity.name || entity.title}}</view>
+        <view class="sheet-title">{{displayEntity.name || displayEntity.title}}</view>
         <view class="sheet-tags">
           <text
-            wx:if="{{entity.guKindLabel || entity.categoryName}}"
+            wx:if="{{displayEntity.guKindLabel || displayEntity.categoryName}}"
             class="sheet-badge sheet-cat-pill"
-            style="color: {{entity.categoryColor || '#E8D5A8'}}; background: {{entity.categoryBg || 'rgba(217,182,107,0.14)'}}; border-color: {{entity.categoryBorder || 'rgba(217,182,107,0.42)'}};"
-          >{{entity.guKindLabel || entity.categoryName}}</text>
+            style="color: {{displayEntity.categoryColor || '#E8D5A8'}}; background: {{displayEntity.categoryBg || 'rgba(217,182,107,0.14)'}}; border-color: {{displayEntity.categoryBorder || 'rgba(217,182,107,0.42)'}};"
+          >{{displayEntity.guKindLabel || displayEntity.categoryName}}</text>
           <text
-            wx:if="{{entity.originName || entity.originShort}}"
+            wx:if="{{displayEntity.originName || displayEntity.originShort}}"
             class="sheet-badge sheet-origin-pill"
-            style="color: {{entity.originColor || '#D9B66B'}}; background: {{entity.originBg || 'rgba(217,182,107,0.12)'}}; border-color: {{entity.originBorder || 'rgba(217,182,107,0.36)'}};"
-          >{{entity.originName || entity.originShort}}</text>
-          <text wx:if="{{entity.rankLabel}}" class="sheet-badge" style="color: {{entity.rankColor}}; border-color: {{entity.rankBorder}};">{{entity.rankLabel}}</text>
-          <text wx:if="{{entity.pathName}}" class="sheet-badge" style="color: {{entity.pathColor}}; border-color: {{entity.pathColor}};">{{entity.pathName}}</text>
-          <text wx:if="{{entity.regionName}}" class="sheet-badge">{{entity.regionName}}</text>
-          <text wx:if="{{entity.volumeShort}}" class="sheet-badge">{{entity.volumeShort}}</text>
+            style="color: {{displayEntity.originColor || '#D9B66B'}}; background: {{displayEntity.originBg || 'rgba(217,182,107,0.12)'}}; border-color: {{displayEntity.originBorder || 'rgba(217,182,107,0.36)'}};"
+          >{{displayEntity.originName || displayEntity.originShort}}</text>
+          <text wx:if="{{displayEntity.rankLabel}}" class="sheet-badge" style="color: {{displayEntity.rankColor}}; border-color: {{displayEntity.rankBorder}};">{{displayEntity.rankLabel}}</text>
+          <text wx:if="{{displayEntity.pathName}}" class="sheet-badge" style="color: {{displayEntity.pathColor}}; border-color: {{displayEntity.pathColor}};">{{displayEntity.pathName}}</text>
+          <text wx:if="{{displayEntity.regionName}}" class="sheet-badge">{{displayEntity.regionName}}</text>
+          <text wx:if="{{displayEntity.volumeShort}}" class="sheet-badge">{{displayEntity.volumeShort}}</text>
         </view>
       </view>
       <view class="sheet-close" bindtap="onClose">✕</view>
     </view>
 
-    <view class="sheet-quote" wx:if="{{entity.epithet || entity.quote}}">
-      「{{entity.epithet || entity.quote}}」
+    <view class="sheet-quote" wx:if="{{displayEntity.epithet || displayEntity.quote}}">
+      「{{displayEntity.epithet || displayEntity.quote}}」
     </view>
 
-    <view class="sheet-body" wx:if="{{entity.entityType === 'gu'}}">
-      <view class="sheet-row"><text class="row-k">效用：</text><text>{{entity.effect}}</text></view>
-      <view class="sheet-row sheet-recipe-row" wx:if="{{entity.recipe || entity.originName}}">
-        <text class="row-k">来源与蛊方：</text>
-        <text
-          wx:if="{{entity.originName || entity.originShort}}"
-          class="inline-origin-tag"
-          style="color: {{entity.originColor || '#D9B66B'}}; background: {{entity.originBg || 'rgba(217,182,107,0.12)'}}; border-color: {{entity.originBorder || 'rgba(217,182,107,0.36)'}};"
-        >{{entity.originName || entity.originShort}}</text>
-        <text>{{entity.recipe || entity.refinement}}</text>
+    <scroll-view scroll-y class="sheet-body">
+      <!-- 蛊虫正文 -->
+      <block wx:if="{{displayEntity.entityType === 'gu'}}">
+        <view class="sheet-row"><text class="row-k">效用：</text><text>{{displayEntity.effect}}</text></view>
+        <view class="sheet-row sheet-recipe-row" wx:if="{{displayEntity.recipe || displayEntity.originName}}">
+          <text class="row-k">来源与蛊方：</text>
+          <text
+            wx:if="{{displayEntity.originName || displayEntity.originShort}}"
+            class="inline-origin-tag"
+            style="color: {{displayEntity.originColor || '#D9B66B'}}; background: {{displayEntity.originBg || 'rgba(217,182,107,0.12)'}}; border-color: {{displayEntity.originBorder || 'rgba(217,182,107,0.36)'}};"
+          >{{displayEntity.originName || displayEntity.originShort}}</text>
+          <text>{{displayEntity.recipe || displayEntity.refinement}}</text>
+        </view>
+        <view class="sheet-row"><text class="row-k">食粮：</text><text>{{displayEntity.food}}</text></view>
+
+        <!-- 升炼蛊方与跨转脉络 -->
+        <view class="sheet-sub-card" wx:if="{{hasRefinement}}">
+          <view class="sub-card-title">升炼蛊方与脉络（点击蛊虫可连跳）</view>
+
+          <!-- 合炼此蛊之方 -->
+          <view class="ref-group" wx:if="{{displayEntity.refinementInfo.craftedBy.length}}">
+            <view class="ref-group-h">合炼此蛊（{{displayEntity.refinementInfo.craftedBy.length}}方）</view>
+            <view
+              class="mini-recipe"
+              wx:for="{{displayEntity.refinementInfo.craftedBy}}"
+              wx:for-item="rec"
+              wx:key="id"
+            >
+              <view class="mini-recipe-head">
+                <text class="mini-recipe-name">{{rec.name}}</text>
+                <text
+                  class="mini-type-tag"
+                  style="color: {{rec.recipeTypeColor}}; background: {{rec.recipeTypeBg}}; border-color: {{rec.recipeTypeBorder}};"
+                >{{rec.recipeTypeName}}</text>
+              </view>
+
+              <view class="mini-formula-row">
+                <text class="mini-k">主蛊</text>
+                <view class="mini-chips">
+                  <view
+                    wx:for="{{rec.mainGu}}"
+                    wx:for-item="mg"
+                    wx:key="name"
+                    class="mini-gu-chip is-main {{mg.guId ? 'is-linked' : 'is-unlinked'}}"
+                    data-type="gu"
+                    data-id="{{mg.guId}}"
+                    data-name="{{mg.name}}"
+                    bindtap="onJumpEntity"
+                  >
+                    <text style="color: {{mg.rankColor}};">{{mg.rankLabel}}</text>
+                    <text>{{mg.name}}</text>
+                    <text wx:if="{{mg.count > 1}}">×{{mg.count}}</text>
+                  </view>
+                </view>
+              </view>
+
+              <view class="mini-formula-row" wx:if="{{rec.auxGu && rec.auxGu.length}}">
+                <text class="mini-k">辅蛊</text>
+                <view class="mini-chips">
+                  <view
+                    wx:for="{{rec.auxGu}}"
+                    wx:for-item="ag"
+                    wx:key="name"
+                    class="mini-gu-chip {{ag.guId ? 'is-linked' : 'is-unlinked'}}"
+                    data-type="gu"
+                    data-id="{{ag.guId}}"
+                    data-name="{{ag.name}}"
+                    bindtap="onJumpEntity"
+                  >
+                    <text style="color: {{ag.rankColor}};">{{ag.rankLabel}}</text>
+                    <text>{{ag.name}}</text>
+                    <text wx:if="{{ag.count > 1}}">×{{ag.count}}</text>
+                  </view>
+                </view>
+              </view>
+
+              <view class="mini-formula-row" wx:if="{{rec.materials && rec.materials.length}}">
+                <text class="mini-k">炼材</text>
+                <view class="mini-chips">
+                  <text
+                    wx:for="{{rec.materials}}"
+                    wx:for-item="mat"
+                    wx:key="*this"
+                    class="mini-mat-chip"
+                  >{{mat}}</text>
+                </view>
+              </view>
+            </view>
+          </view>
+
+          <!-- 作为材料可升炼的目标蛊虫 -->
+          <view class="ref-group" wx:if="{{displayEntity.refinementInfo.usedIn.length}}">
+            <view class="ref-group-h">可作为材料升炼（{{displayEntity.refinementInfo.usedIn.length}}）</view>
+            <view class="mini-chips">
+              <view
+                wx:for="{{displayEntity.refinementInfo.usedIn}}"
+                wx:for-item="uRec"
+                wx:key="id"
+                class="mini-target-chip"
+                data-type="gu"
+                data-id="{{uRec.resultGuId}}"
+                data-name="{{uRec.resultName}}"
+                bindtap="onJumpEntity"
+              >
+                <text class="target-arrow">⟹</text>
+                <text style="color: {{uRec.resultRankColor}};">{{uRec.resultRankLabel}}</text>
+                <text class="target-name">{{uRec.resultName}}</text>
+              </view>
+            </view>
+          </view>
+
+          <!-- 所属跨转脉络 -->
+          <view class="ref-group" wx:if="{{displayEntity.refinementInfo.chains.length}}">
+            <view class="ref-group-h">所属升炼脉络</view>
+            <view
+              class="mini-chain"
+              wx:for="{{displayEntity.refinementInfo.chains}}"
+              wx:for-item="ch"
+              wx:key="id"
+            >
+              <view class="mini-chain-head">
+                <text class="mini-chain-name">{{ch.name}}</text>
+                <text class="mini-chain-span">{{ch.minRankLabel}}→{{ch.maxRankLabel}}</text>
+              </view>
+              <view class="mini-chain-stages">
+                <block wx:for="{{ch.stages}}" wx:for-item="st" wx:for-index="sIdx" wx:key="recipeId">
+                  <view
+                    class="mini-stage-pill {{st.guId === displayEntity.id ? 'is-current' : ''}}"
+                    data-type="gu"
+                    data-id="{{st.guId}}"
+                    data-name="{{st.name}}"
+                    bindtap="onJumpEntity"
+                  >
+                    <text style="color: {{st.rankColor}};">{{st.rankLabel}}</text>
+                    <text>{{st.name}}</text>
+                  </view>
+                  <text wx:if="{{sIdx < ch.stages.length - 1}}" class="mini-stage-arrow">→</text>
+                </block>
+              </view>
+            </view>
+          </view>
+        </view>
+      </block>
+
+      <!-- 人物正文 -->
+      <block wx:elif="{{displayEntity.entityType === 'character'}}">
+        <view class="sheet-row"><text class="row-k">势力：</text><text>{{displayEntity.faction}} · {{displayEntity.attainment}}</text></view>
+        <view class="sheet-row"><text class="row-k">简传：</text><text>{{displayEntity.biography}}</text></view>
+      </block>
+
+      <!-- 纪事正文 -->
+      <block wx:elif="{{displayEntity.entityType === 'event'}}">
+        <view class="sheet-row"><text class="row-k">脉络：</text><text>{{displayEntity.summary}}</text></view>
+        <view class="sheet-row"><text class="row-k">转折：</text><text>{{displayEntity.turningPoint}}</text></view>
+      </block>
+
+      <!-- 关联原著诗词（蛊虫 / 人物 / 纪事共用） -->
+      <view class="sheet-sub-card sheet-poems-card" wx:if="{{displayEntity.poems && displayEntity.poems.length}}">
+        <view class="sub-card-title">关联原著诗词（{{displayEntity.poems.length}}首）</view>
+        <view
+          class="mini-poem"
+          wx:for="{{displayEntity.poems}}"
+          wx:for-item="pm"
+          wx:key="id"
+        >
+          <view class="mini-poem-head">
+            <text class="mini-poem-title">《{{pm.title}}》</text>
+            <text class="mini-poem-cat" style="color: {{pm.categoryColor}}; border-color: {{pm.categoryColor}};">{{pm.categoryName}}</text>
+          </view>
+          <view class="mini-poem-author">{{pm.author}}{{pm.chapterHint ? ' · ' + pm.chapterHint : ''}}</view>
+          <view class="mini-poem-verses">
+            <view
+              class="mini-poem-line"
+              wx:for="{{pm.lines}}"
+              wx:for-item="line"
+              wx:for-index="lIdx"
+              wx:key="lIdx"
+            >{{line}}</view>
+          </view>
+        </view>
       </view>
-      <view class="sheet-row"><text class="row-k">食粮：</text><text>{{entity.food}}</text></view>
-    </view>
-
-    <view class="sheet-body" wx:elif="{{entity.entityType === 'character'}}">
-      <view class="sheet-row"><text class="row-k">势力：</text><text>{{entity.faction}} · {{entity.attainment}}</text></view>
-      <view class="sheet-row"><text class="row-k">简传：</text><text>{{entity.biography}}</text></view>
-    </view>
-
-    <view class="sheet-body" wx:elif="{{entity.entityType === 'event'}}">
-      <view class="sheet-row"><text class="row-k">脉络：</text><text>{{entity.summary}}</text></view>
-      <view class="sheet-row"><text class="row-k">转折：</text><text>{{entity.turningPoint}}</text></view>
-    </view>
+    </scroll-view>
 
     <view class="sheet-footer">
       <view class="gold-btn sheet-btn" bindtap="onOpenDetail">展开完整卷宗</view>
-      <view class="ghost-btn" wx:if="{{entity.entityType === 'character'}}" bindtap="onOpenGraph">星图定位</view>
+      <view class="ghost-btn" wx:if="{{displayEntity.entityType === 'character'}}" bindtap="onOpenGraph">星图定位</view>
     </view>
   </view>
 </view>

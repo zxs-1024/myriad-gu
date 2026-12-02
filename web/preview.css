@@ -88,7 +88,13 @@ input {
 .reader-meta-line,
 .reader-toolbar,
 .dossier-sec-h,
-.dossier-event-meta {
+.dossier-event-meta,
+.gu-mode-count,
+.pill-count,
+.chain-span-pill,
+.formula-count,
+.poem-chapter-hint,
+.sub-section-title {
   font-variant-numeric: tabular-nums;
 }
 
@@ -217,6 +223,16 @@ input {
 .hud-stat-dot.dot-sky {
   background: #80c6ed;
   box-shadow: 0 0 6px rgba(128, 198, 237, 0.65);
+}
+
+.hud-stat-dot.dot-amber {
+  background: #f0a45d;
+  box-shadow: 0 0 6px rgba(240, 164, 93, 0.65);
+}
+
+.hud-stat-dot.dot-rose {
+  background: #e39bb5;
+  box-shadow: 0 0 6px rgba(227, 155, 181, 0.65);
 }
 
 .hud-stat-num {
@@ -405,10 +421,10 @@ input {
   max-height: calc(100vh - 104px);
 }
 
-/* ==================== 五大核心模块导航 ==================== */
+/* ==================== 六大核心模块导航 ==================== */
 .codex-nav {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 8px;
   padding: 9px;
   background: linear-gradient(180deg, #1b1712 0%, #14110d 100%);
@@ -427,8 +443,8 @@ input {
   border: none;
   border-top: 1px solid var(--border-gold);
   margin: 0;
-  gap: 4px;
-  padding: 7px 6px 9px;
+  gap: 3px;
+  padding: 6px 4px 8px;
   background: rgba(18, 15, 11, 0.98);
   box-shadow:
     0 -8px 22px rgba(0, 0, 0, 0.6),
@@ -471,11 +487,21 @@ input {
 
 .stage-root.phone-mode .nav-tab {
   flex-direction: column;
-  gap: 3px;
-  font-size: 11px;
-  padding: 6px 3px;
+  gap: 2.5px;
+  font-size: 10px;
+  line-height: 1.2;
+  padding: 5px 1px;
   min-height: 48px;
   border-radius: 10px;
+  white-space: nowrap;
+  letter-spacing: 0;
+}
+
+.nav-tab .tab-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
 }
 
 .nav-tab .tab-glyph {
@@ -651,6 +677,7 @@ input {
   width: 100%;
   height: 100%;
   transition: transform 0.54s var(--ease-hud);
+  -webkit-transform-style: preserve-3d;
   transform-style: preserve-3d;
 }
 
@@ -661,6 +688,7 @@ input {
 .flip-face {
   position: absolute;
   inset: 0;
+  -webkit-backface-visibility: hidden;
   backface-visibility: hidden;
   border-radius: 16px;
   border: 1.5px solid #6a5b46;
@@ -674,6 +702,11 @@ input {
     inset 0 1px 0 rgba(247, 223, 153, 0.16),
     inset 0 -1px 0 rgba(0, 0, 0, 0.55);
   transition: box-shadow var(--t-mid) var(--ease-hud), transform var(--t-fast) var(--ease-hud);
+}
+
+.flip-front {
+  pointer-events: auto;
+  z-index: 2;
 }
 
 /* 四角雕金回纹角饰 */
@@ -761,6 +794,18 @@ input {
   transform: rotateY(180deg);
   justify-content: space-between;
   padding: 15px 16px 13px;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.flip-card.is-flipped .flip-front {
+  pointer-events: none;
+  z-index: 1;
+}
+
+.flip-card.is-flipped .flip-back {
+  pointer-events: auto;
+  z-index: 3;
 }
 
 .card-top {
@@ -1063,6 +1108,7 @@ input {
 
 .back-sec {
   margin-top: 5px;
+  min-height: 0;
 }
 
 .back-recipe-sec {
@@ -1148,19 +1194,25 @@ input {
 }
 
 .back-btns {
+  position: relative;
+  z-index: 6;
+  pointer-events: auto;
   display: flex;
   gap: 7px;
   margin-top: 8px;
+  flex-shrink: 0;
 }
 
 .back-btns .gold-btn {
   flex: 1;
+  min-height: 36px;
   padding: 6px 8px;
   font-size: 12px;
   white-space: nowrap;
 }
 
 .back-btns .ghost-btn {
+  min-height: 36px;
   padding: 6px 8px;
   font-size: 12px;
   white-space: nowrap;
@@ -1173,6 +1225,7 @@ input {
 
 .stage-root.phone-mode .back-btns .gold-btn,
 .stage-root.phone-mode .back-btns .ghost-btn {
+  min-height: 36px;
   padding: 6px 6px;
   font-size: 11px;
 }
@@ -2492,8 +2545,1178 @@ input {
   line-height: 1.6;
 }
 
+/* ==================== 万蛊图录分段切换 & 一转↔九转升炼蛊方 ==================== */
+.gu-mode-switch {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  padding: 6px;
+  margin-bottom: 16px;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #120f0b 0%, #191510 100%);
+  border: 1px solid rgba(224, 190, 115, 0.34);
+  box-shadow:
+    inset 0 2px 8px rgba(0, 0, 0, 0.58),
+    0 6px 18px rgba(0, 0, 0, 0.36);
+}
+
+.gu-mode-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(224, 190, 115, 0.16);
+  background: linear-gradient(180deg, rgba(36, 30, 22, 0.72) 0%, rgba(22, 18, 13, 0.72) 100%);
+  color: var(--text-sub);
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+  box-shadow:
+    inset 0 1px 0 rgba(247, 223, 153, 0.08),
+    0 2px 0 rgba(0, 0, 0, 0.45);
+  transition:
+    background-color var(--t-fast) var(--ease-hud),
+    border-color var(--t-fast) var(--ease-hud),
+    color var(--t-fast) var(--ease-hud),
+    transform var(--t-fast) var(--ease-hud),
+    box-shadow var(--t-fast) var(--ease-hud);
+}
+
+.gu-mode-btn:hover:not(.active) {
+  color: var(--gold-bright);
+  border-color: rgba(240, 202, 108, 0.44);
+  background: linear-gradient(180deg, rgba(48, 40, 29, 0.88) 0%, rgba(28, 23, 17, 0.88) 100%);
+}
+
+.gu-mode-btn:active {
+  transform: translateY(1px) scale(0.985);
+}
+
+.gu-mode-btn.active {
+  color: #16120b;
+  border-color: #f7df99;
+  background: linear-gradient(180deg, #f8e29f 0%, #dda74b 56%, #bd8831 100%);
+  font-weight: 700;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 250, 232, 0.75),
+    0 3px 0 #664513,
+    0 6px 16px rgba(232, 189, 86, 0.24);
+}
+
+.gu-mode-glyph {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  border: 1px solid rgba(224, 190, 115, 0.36);
+  background: rgba(11, 10, 8, 0.72);
+  color: var(--gold-soft);
+  font-family: var(--serif);
+  font-size: 13px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.gu-mode-btn.active .gu-mode-glyph {
+  color: #16120b;
+  border-color: rgba(22, 18, 11, 0.42);
+  background: rgba(22, 18, 11, 0.14);
+}
+
+.gu-mode-label {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gu-mode-count {
+  padding: 1px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  background: rgba(11, 10, 8, 0.56);
+  border: 1px solid rgba(224, 190, 115, 0.28);
+  color: var(--gold-bright);
+  flex-shrink: 0;
+}
+
+.gu-mode-btn.active .gu-mode-count {
+  background: rgba(22, 18, 11, 0.16);
+  border-color: rgba(22, 18, 11, 0.34);
+  color: #16120b;
+}
+
+.pill-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 5px;
+  min-width: 18px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 700;
+  background: rgba(11, 10, 8, 0.55);
+  color: var(--gold-soft);
+}
+
+.filter-pill.active .pill-count {
+  background: rgba(22, 18, 11, 0.18);
+  color: #16120b;
+}
+
+.recipe-head-bar {
+  align-items: center;
+  gap: 10px 16px;
+}
+
+.sort-toggle-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--bg-inset);
+  border: 1px solid rgba(224, 190, 115, 0.3);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.52);
+  flex-shrink: 0;
+}
+
+.sort-toggle-btn {
+  padding: 6px 12px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--text-sub);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background-color var(--t-fast) var(--ease-hud),
+    border-color var(--t-fast) var(--ease-hud),
+    color var(--t-fast) var(--ease-hud),
+    transform var(--t-fast) var(--ease-hud),
+    box-shadow var(--t-fast) var(--ease-hud);
+}
+
+.sort-toggle-btn:hover:not(.active) {
+  color: var(--gold-bright);
+  background: rgba(224, 190, 115, 0.1);
+}
+
+.sort-toggle-btn:active {
+  transform: translateY(1px) scale(0.98);
+}
+
+.sort-toggle-btn.active {
+  color: #16120b;
+  border-color: #f7df99;
+  background: linear-gradient(180deg, #f8e29f 0%, #dda74b 58%, #bd8831 100%);
+  font-weight: 700;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 250, 232, 0.7),
+    0 2px 0 #664513;
+}
+
+.active-chain-clear {
+  color: var(--vermilion-soft);
+  border-color: rgba(217, 90, 82, 0.55);
+  background: rgba(201, 64, 74, 0.22);
+}
+
+.active-chain-clear:hover {
+  color: #fff0ee;
+  border-color: rgba(235, 112, 104, 0.8);
+  background: rgba(201, 64, 74, 0.34);
+}
+
+.sub-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 6px 12px;
+  margin: 18px 0 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid rgba(224, 190, 115, 0.2);
+}
+
+.sub-section-title {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--gold-bright);
+  letter-spacing: 1px;
+}
+
+.sub-section-hint {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+/* ==================== 经典跨转升炼脉络 ==================== */
+.chain-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.stage-root.phone-mode .chain-grid {
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+.chain-card {
+  position: relative;
+  padding: 14px 16px;
+  border-radius: 15px;
+  background: linear-gradient(165deg, #211c15 0%, #15120d 100%);
+  border: 1px solid rgba(224, 190, 115, 0.26);
+  box-shadow:
+    inset 0 1px 0 rgba(247, 223, 153, 0.1),
+    0 8px 22px rgba(0, 0, 0, 0.42);
+  transition: border-color var(--t-fast) var(--ease-hud), box-shadow var(--t-fast) var(--ease-hud);
+}
+
+.chain-card.is-active-chain {
+  border-color: var(--border-gold);
+  box-shadow:
+    inset 0 1px 0 rgba(247, 223, 153, 0.24),
+    0 0 0 1px rgba(240, 202, 108, 0.28),
+    0 10px 26px rgba(0, 0, 0, 0.52);
+}
+
+.chain-card.is-compact {
+  padding: 12px 13px;
+  border-radius: 12px;
+  background: rgba(16, 13, 10, 0.72);
+  box-shadow: none;
+}
+
+.chain-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.chain-head-left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.chain-path-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid;
+  background: rgba(10, 9, 7, 0.85);
+  font-size: 11px;
+  font-weight: 600;
+  filter: brightness(1.12);
+}
+
+.chain-span-pill {
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: rgba(224, 190, 115, 0.14);
+  border: 1px solid rgba(224, 190, 115, 0.34);
+  color: var(--gold-bright);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.chain-filter-btn {
+  padding: 4px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(224, 190, 115, 0.42);
+  background: linear-gradient(180deg, #272119 0%, #191510 100%);
+  color: var(--gold-bright);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.45);
+  transition:
+    background-color var(--t-fast) var(--ease-hud),
+    border-color var(--t-fast) var(--ease-hud),
+    color var(--t-fast) var(--ease-hud),
+    transform var(--t-fast) var(--ease-hud);
+}
+
+.chain-filter-btn:hover {
+  border-color: var(--gold-bright);
+  background: linear-gradient(180deg, #322a1f 0%, #201a13 100%);
+}
+
+.chain-filter-btn:active {
+  transform: translateY(1px) scale(0.97);
+}
+
+.chain-filter-btn.active {
+  color: #16120b;
+  border-color: #f7df99;
+  background: linear-gradient(180deg, #f8e29f 0%, #dda74b 58%, #bd8831 100%);
+}
+
+.chain-title {
+  margin-top: 8px;
+  font-family: var(--serif);
+  font-size: 16.5px;
+  font-weight: 700;
+  color: var(--gold-bright);
+  letter-spacing: 0.6px;
+}
+
+.chain-summary {
+  margin-top: 5px;
+  font-size: 12.5px;
+  color: var(--text-sub);
+  line-height: 1.56;
+}
+
+.chain-ladder {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 11px;
+  padding-top: 10px;
+  border-top: 1px dashed rgba(224, 190, 115, 0.22);
+}
+
+.chain-stage-node {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 9px;
+  border-radius: 8px;
+  border: 1px solid rgba(224, 190, 115, 0.28);
+  background: linear-gradient(180deg, #241e16 0%, #17130e 100%);
+  color: var(--text-main);
+  font-size: 12px;
+  line-height: 1.25;
+  max-width: 100%;
+}
+
+.chain-stage-node.is-clickable {
+  cursor: pointer;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.45);
+  transition:
+    border-color var(--t-fast) var(--ease-hud),
+    background-color var(--t-fast) var(--ease-hud),
+    transform var(--t-fast) var(--ease-hud);
+}
+
+.chain-stage-node.is-clickable:hover {
+  border-color: var(--gold-bright);
+  background: linear-gradient(180deg, #32291c 0%, #201a12 100%);
+  transform: translateY(-1px);
+}
+
+.chain-stage-node.is-clickable:active {
+  transform: translateY(1px) scale(0.98);
+}
+
+.chain-stage-node.is-current {
+  border-color: #f7df99;
+  background: linear-gradient(180deg, rgba(248, 226, 159, 0.26) 0%, rgba(189, 136, 49, 0.22) 100%);
+  box-shadow: 0 0 0 1px rgba(247, 223, 153, 0.36);
+}
+
+.chain-stage-rank {
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  filter: brightness(1.14);
+}
+
+.chain-stage-name {
+  font-weight: 600;
+  color: var(--text-main);
+}
+
+.chain-current-badge {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: #f5d88b;
+  color: #16120b;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.chain-arrow {
+  color: var(--gold-soft);
+  font-size: 12px;
+  font-weight: 700;
+  user-select: none;
+}
+
+/* ==================== 多蛊合炼蛊方图鉴卡 ==================== */
+.recipes-showcase {
+  scroll-margin-top: 84px;
+}
+
+.recipe-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.stage-root.phone-mode .recipe-grid {
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+.recipe-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 18px;
+  border-radius: 16px;
+  background: linear-gradient(165deg, #231d16 0%, #16130e 60%, #120f0b 100%);
+  border: 1px solid rgba(224, 190, 115, 0.28);
+  box-shadow:
+    inset 0 1px 0 rgba(247, 223, 153, 0.12),
+    0 10px 26px rgba(0, 0, 0, 0.46);
+  min-width: 0;
+}
+
+.recipe-card.recipe-tier-venerable {
+  border-color: rgba(240, 202, 108, 0.56);
+  background: linear-gradient(165deg, #2f2517 0%, #1a150e 60%, #120f0a 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(247, 223, 153, 0.24),
+    0 10px 28px rgba(0, 0, 0, 0.54),
+    0 0 20px rgba(232, 189, 86, 0.12);
+}
+
+.recipe-card-head {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.recipe-badges {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.recipe-type-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.recipe-chain-tag {
+  padding: 2px 8px;
+  border-radius: 6px;
+  border: 1px dashed rgba(224, 190, 115, 0.4);
+  background: rgba(224, 190, 115, 0.08);
+  color: var(--gold-soft);
+  font-size: 11px;
+  cursor: pointer;
+  transition: background-color var(--t-fast) var(--ease-hud), border-color var(--t-fast) var(--ease-hud), color var(--t-fast) var(--ease-hud);
+}
+
+.recipe-chain-tag:hover {
+  background: rgba(224, 190, 115, 0.18);
+  border-color: var(--gold-bright);
+  color: var(--gold-bright);
+}
+
+.recipe-title {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--gold-bright);
+  line-height: 1.35;
+}
+
+/* 可视化多蛊合炼公式面板 */
+.recipe-formula-box {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px 13px;
+  border-radius: 13px;
+  background: linear-gradient(180deg, #120f0b 0%, #0c0a07 100%);
+  border: 1px solid rgba(224, 190, 115, 0.28);
+  box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.56);
+}
+
+.recipe-formula-box.is-compact {
+  padding: 10px 11px;
+  gap: 8px;
+}
+
+.formula-inputs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.formula-chip {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 5px;
+  padding: 5px 9px;
+  border-radius: 9px;
+  border: 1px solid rgba(224, 190, 115, 0.3);
+  background: rgba(34, 28, 21, 0.92);
+  color: var(--text-main);
+  font-size: 12px;
+  line-height: 1.3;
+  text-align: left;
+  max-width: 100%;
+}
+
+.formula-chip.role-main {
+  border-color: rgba(240, 202, 108, 0.52);
+  background: linear-gradient(180deg, rgba(64, 48, 24, 0.72) 0%, rgba(34, 26, 15, 0.88) 100%);
+}
+
+.formula-chip.role-aux {
+  border-color: rgba(130, 194, 232, 0.42);
+  background: linear-gradient(180deg, rgba(24, 42, 54, 0.64) 0%, rgba(18, 26, 32, 0.88) 100%);
+}
+
+.formula-chip.is-material {
+  border-style: dashed;
+  border-color: rgba(209, 167, 108, 0.36);
+  background: rgba(32, 26, 19, 0.65);
+  color: var(--text-sub);
+}
+
+.formula-chip.is-clickable {
+  cursor: pointer;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.5);
+  transition:
+    border-color var(--t-fast) var(--ease-hud),
+    filter var(--t-fast) var(--ease-hud),
+    transform var(--t-fast) var(--ease-hud);
+}
+
+.formula-chip.is-clickable:hover {
+  border-color: var(--gold-bright);
+  filter: brightness(1.12);
+  transform: translateY(-1px);
+}
+
+.formula-chip.is-clickable:active {
+  transform: translateY(1px) scale(0.98);
+}
+
+.formula-chip.is-highlight,
+.formula-result.is-highlight {
+  box-shadow: 0 0 0 2px rgba(247, 223, 153, 0.55), 0 4px 14px rgba(232, 189, 86, 0.22);
+}
+
+.formula-role {
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.formula-chip.role-main .formula-role {
+  background: rgba(245, 214, 126, 0.22);
+  color: var(--gold-bright);
+}
+
+.formula-chip.role-aux .formula-role {
+  background: rgba(130, 194, 232, 0.22);
+  color: #bce4fc;
+}
+
+.formula-chip.is-material .formula-role {
+  background: rgba(209, 167, 108, 0.2);
+  color: #e6c68a;
+}
+
+.formula-rank {
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  filter: brightness(1.16);
+}
+
+.formula-name {
+  font-weight: 600;
+  color: #faf2e1;
+}
+
+.formula-mat-text {
+  font-size: 11.5px;
+  color: var(--text-sub);
+  word-break: break-word;
+}
+
+.formula-count {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--gold-soft);
+}
+
+.formula-jump {
+  font-size: 11px;
+  color: var(--gold-bright);
+  opacity: 0.9;
+}
+
+.formula-op {
+  color: var(--gold-soft);
+  font-size: 14px;
+  font-weight: 700;
+  padding: 0 2px;
+  user-select: none;
+}
+
+.formula-arrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 4px;
+  color: var(--gold-bright);
+}
+
+.formula-arrow::before,
+.formula-arrow::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(240, 202, 108, 0.45), transparent);
+}
+
+.formula-arrow-sym {
+  font-size: 16px;
+  line-height: 1;
+}
+
+.formula-arrow-text {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  color: var(--gold-soft);
+}
+
+.formula-result {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 12px;
+  border-radius: 11px;
+  border: 1.5px solid var(--border-gold);
+  background: linear-gradient(135deg, rgba(64, 49, 24, 0.62) 0%, rgba(28, 22, 14, 0.92) 100%);
+  color: var(--text-main);
+  text-align: left;
+  min-width: 0;
+}
+
+.formula-result.is-clickable {
+  cursor: pointer;
+  box-shadow:
+    inset 0 1px 0 rgba(247, 223, 153, 0.24),
+    0 3px 0 rgba(0, 0, 0, 0.52);
+  transition:
+    filter var(--t-fast) var(--ease-hud),
+    transform var(--t-fast) var(--ease-hud),
+    box-shadow var(--t-fast) var(--ease-hud);
+}
+
+.formula-result.is-clickable:hover {
+  filter: brightness(1.1);
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1px 0 rgba(247, 223, 153, 0.32),
+    0 4px 16px rgba(232, 189, 86, 0.22);
+}
+
+.formula-result.is-clickable:active {
+  transform: translateY(1px) scale(0.99);
+}
+
+.formula-result-thumb {
+  width: 40px;
+  height: 40px;
+  border-radius: 9px;
+  border: 1.5px solid #96703c;
+  overflow: hidden;
+  background: #0d0b08;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.formula-result-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.formula-result-sigil svg {
+  width: 28px;
+  height: 28px;
+}
+
+.formula-result-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  flex: 1;
+}
+
+.formula-result-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.formula-result-tag {
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: #f5d88b;
+  color: #16120b;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.formula-result-rank {
+  font-size: 11.5px;
+  font-weight: 700;
+  filter: brightness(1.12);
+}
+
+.formula-result-name {
+  font-family: var(--serif);
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--gold-bright);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.recipe-meta-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.recipe-meta-item {
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(224, 190, 115, 0.16);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.recipe-meta-k {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--gold-soft);
+}
+
+.recipe-meta-v {
+  font-size: 12px;
+  color: var(--text-sub);
+  line-height: 1.48;
+}
+
+.recipe-lore {
+  padding: 9px 12px;
+  border-left: 3px solid var(--gold-soft);
+  border-radius: 0 9px 9px 0;
+  background: rgba(224, 190, 115, 0.07);
+  font-size: 12.5px;
+  color: #e6dccb;
+  line-height: 1.62;
+}
+
+.recipe-lore-k {
+  font-weight: 700;
+  color: var(--gold-bright);
+}
+
+.recipe-links {
+  padding-top: 2px;
+}
+
+.empty-reset-btn {
+  margin-top: 14px;
+}
+
+/* ==================== 原著诗词典藏 ==================== */
+.poem-cat-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+  padding: 9px 14px;
+  border-radius: 11px;
+  background: rgba(224, 190, 115, 0.08);
+  border: 1px solid rgba(224, 190, 115, 0.24);
+  color: var(--text-sub);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.poem-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  margin-top: 6px;
+}
+
+.stage-root.phone-mode .poem-grid {
+  grid-template-columns: 1fr;
+  gap: 12px;
+}
+
+.stage-root.phone-mode .gu-mode-switch {
+  grid-template-columns: minmax(0, 0.78fr) minmax(0, 1.22fr);
+  gap: 5px;
+  padding: 4px;
+}
+
+.stage-root.phone-mode .gu-mode-btn {
+  gap: 4px;
+  min-height: 40px;
+  padding: 6px 6px;
+  font-size: 11.5px;
+}
+
+.stage-root.phone-mode .gu-mode-glyph {
+  width: 19px;
+  height: 19px;
+  font-size: 11px;
+}
+
+.stage-root.phone-mode .gu-mode-count {
+  padding: 1px 5px;
+  font-size: 10px;
+}
+
+.stage-root.phone-mode .sort-toggle-group {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.stage-root.phone-mode .recipe-meta-grid {
+  grid-template-columns: 1fr;
+}
+
+.stage-root.phone-mode .poem-card {
+  padding: 15px 14px 14px;
+}
+
+.poem-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px 22px 18px;
+  border-radius: 16px;
+  background: linear-gradient(165deg, #241e16 0%, #17130e 58%, #120f0b 100%);
+  border: 1px solid rgba(224, 190, 115, 0.3);
+  border-top: 3px solid var(--poem-accent, var(--gold-soft));
+  box-shadow:
+    inset 0 1px 0 rgba(247, 223, 153, 0.12),
+    0 12px 28px rgba(0, 0, 0, 0.48);
+  min-width: 0;
+}
+
+/* 古籍雕版内细线框 */
+.poem-card::before {
+  content: "";
+  position: absolute;
+  inset: 7px;
+  border-radius: 11px;
+  border: 1px solid rgba(224, 190, 115, 0.14);
+  pointer-events: none;
+}
+
+.poem-card > * {
+  position: relative;
+  z-index: 1;
+}
+
+.poem-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px 10px;
+}
+
+.poem-cat-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  border: 1px solid;
+  background: rgba(10, 9, 7, 0.86);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  filter: brightness(1.12);
+}
+
+.poem-cat-badge-sm {
+  font-size: 10.5px;
+  padding: 1.5px 7px;
+}
+
+.poem-chapter-hint {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.poem-title-block {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.poem-title {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--gold-bright);
+  letter-spacing: 1px;
+  line-height: 1.35;
+}
+
+.poem-author {
+  font-family: var(--serif);
+  font-size: 13px;
+  color: var(--gold-soft);
+}
+
+.poem-verse-box {
+  margin: 0;
+  padding: 15px 18px;
+  border-radius: 12px;
+  border: 1px solid rgba(240, 202, 108, 0.28);
+  border-left: 3.5px solid var(--poem-accent, var(--gold-bright));
+  background:
+    radial-gradient(ellipse 90% 60% at 50% 0%, rgba(247, 223, 153, 0.08), transparent 72%),
+    rgba(11, 9, 7, 0.78);
+  box-shadow: inset 0 2px 12px rgba(0, 0, 0, 0.48);
+}
+
+.poem-line {
+  margin: 0;
+  font-family: var(--serif);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.95;
+  letter-spacing: 0.06em;
+  color: #fbf4e4;
+}
+
+.poem-note-block {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.poem-commentary-block {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(224, 190, 115, 0.07);
+  border: 1px solid rgba(224, 190, 115, 0.18);
+}
+
+.poem-note-k {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--gold-soft);
+  letter-spacing: 0.8px;
+}
+
+.poem-note-v {
+  margin: 0;
+  font-size: 13px;
+  color: #e6dccb;
+  line-height: 1.66;
+}
+
+.poem-tag-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.poem-tag-seal {
+  padding: 2px 8px;
+  border-radius: 6px;
+  background: rgba(224, 190, 115, 0.08);
+  border: 1px solid rgba(224, 190, 115, 0.22);
+  color: var(--text-muted);
+  font-size: 11px;
+}
+
+.poem-links {
+  padding-top: 4px;
+  border-top: 1px dashed rgba(224, 190, 115, 0.18);
+}
+
+/* ==================== 卷宗弹窗：升炼溯源 & 关联诗词 ==================== */
+.dossier-refinement-sec {
+  background: linear-gradient(180deg, rgba(224, 190, 115, 0.08), rgba(255, 255, 255, 0.02));
+  border-color: rgba(224, 190, 115, 0.34);
+}
+
+.dossier-chain-list,
+.dossier-recipe-list,
+.dossier-poem-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.dossier-recipe-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 11px 12px;
+  border-radius: 12px;
+  background: rgba(15, 12, 9, 0.72);
+  border: 1px solid rgba(224, 190, 115, 0.22);
+}
+
+.dossier-recipe-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px 8px;
+}
+
+.dossier-recipe-name {
+  font-family: var(--serif);
+  font-size: 14.5px;
+  color: var(--gold-bright);
+}
+
+.dossier-recipe-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 12px;
+  color: var(--text-sub);
+  line-height: 1.5;
+}
+
+.dossier-recipe-foot strong {
+  color: var(--gold-soft);
+}
+
+.dossier-poems-sec {
+  background: linear-gradient(180deg, rgba(227, 155, 181, 0.08), rgba(255, 255, 255, 0.02));
+  border-color: rgba(224, 190, 115, 0.32);
+}
+
+.dossier-poem-item {
+  padding: 11px 13px;
+  border-radius: 12px;
+  background: rgba(14, 12, 9, 0.78);
+  border: 1px solid rgba(224, 190, 115, 0.22);
+  border-left: 3px solid var(--poem-accent, var(--gold-soft));
+}
+
+.dossier-poem-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+
+.dossier-poem-title {
+  font-family: var(--serif);
+  font-size: 15px;
+  color: var(--gold-bright);
+}
+
+.dossier-poem-meta {
+  margin-top: 3px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.dossier-poem-lines {
+  margin-top: 8px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: rgba(8, 7, 5, 0.65);
+  border: 1px solid rgba(224, 190, 115, 0.16);
+}
+
+.dossier-poem-line {
+  font-family: var(--serif);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.85;
+  color: #fbf4e4;
+}
+
+.dossier-poem-comment {
+  margin-top: 7px;
+  font-size: 12px;
+  color: var(--text-sub);
+  line-height: 1.58;
+}
+
+/* ==================== 平板/窄屏适配 ==================== */
+@media (max-width: 960px) {
+  .recipe-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 /* ==================== 平板/窄屏《人祖传》折叠抽屉 ==================== */
 @media (max-width: 820px) {
+  .chain-grid,
+  .poem-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
   .renzu-layout {
     grid-template-columns: 1fr;
     gap: 12px;
@@ -2577,19 +3800,33 @@ input {
   }
 
   .hud-stat-capsule {
-    padding: 2px 7px;
-    font-size: 11px;
-    gap: 4px;
+    padding: 2px 6.5px;
+    font-size: 10.5px;
+    gap: 3.5px;
+  }
+
+  .hud-stat-capsule.hud-stat-extra {
+    display: none;
   }
 
   .topbar-actions {
     width: 100%;
+    flex-wrap: nowrap;
+    gap: 8px;
   }
 
   .global-search-box {
+    flex: 1;
     min-width: 0;
-    width: 100%;
+    width: auto;
     padding: 6px 10px;
+  }
+
+  .pwa-install-btn {
+    flex-shrink: 0;
+    padding: 7px 11px;
+    font-size: 12px;
+    white-space: nowrap;
   }
 
   .global-search-box input {
@@ -2619,7 +3856,7 @@ input {
     padding: 0;
   }
 
-  /* 五大模块导航固定于底部单手拇指舒适区 */
+  /* 六大模块导航固定于底部单手拇指舒适区（390px 严格 6 等分零换行零溢出） */
   .codex-nav,
   .stage-root.phone-mode .codex-nav {
     position: fixed;
@@ -2631,8 +3868,8 @@ input {
     border-radius: 16px 16px 0 0;
     border: none;
     border-top: 1px solid var(--border-gold);
-    padding: 7px 6px calc(8px + env(safe-area-inset-bottom, 0px));
-    gap: 4px;
+    padding: 6px 4px calc(7px + env(safe-area-inset-bottom, 0px));
+    gap: 3px;
     background: rgba(17, 14, 10, 0.97);
     backdrop-filter: blur(14px);
     box-shadow:
@@ -2643,17 +3880,20 @@ input {
   .nav-tab,
   .stage-root.phone-mode .nav-tab {
     flex-direction: column;
-    gap: 3px;
-    font-size: 11px;
-    padding: 6px 2px;
+    gap: 2.5px;
+    font-size: 10px;
+    line-height: 1.2;
+    letter-spacing: 0;
+    padding: 5px 1px;
     min-height: 48px;
-    border-radius: 10px;
+    border-radius: 9px;
+    white-space: nowrap;
   }
 
   .nav-tab .tab-glyph {
-    width: 22px;
-    height: 22px;
-    font-size: 12px;
+    width: 21px;
+    height: 21px;
+    font-size: 11.5px;
   }
 
   .section-bar {
@@ -2792,8 +4032,135 @@ input {
 
   .back-btns .gold-btn,
   .back-btns .ghost-btn {
+    min-height: 36px;
     padding: 6px 6px;
     font-size: 11px;
+  }
+
+  /* 升炼蛊方 & 原著诗词手机端适配 */
+  .gu-mode-switch {
+    grid-template-columns: minmax(0, 0.78fr) minmax(0, 1.22fr);
+    gap: 5px;
+    padding: 4px;
+    margin-bottom: 12px;
+    border-radius: 12px;
+  }
+
+  .gu-mode-btn {
+    gap: 4px;
+    min-height: 40px;
+    padding: 6px 6px;
+    font-size: 11.5px;
+  }
+
+  .gu-mode-glyph {
+    width: 19px;
+    height: 19px;
+    font-size: 11px;
+  }
+
+  .gu-mode-count {
+    padding: 1px 5px;
+    font-size: 10px;
+  }
+
+  .sort-toggle-group {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .sort-toggle-btn {
+    padding: 7px 6px;
+    font-size: 11.5px;
+    text-align: center;
+  }
+
+  .sub-section-head {
+    margin: 14px 0 10px;
+  }
+
+  .sub-section-title {
+    font-size: 15.5px;
+  }
+
+  .chain-card {
+    padding: 12px 12px;
+    border-radius: 13px;
+  }
+
+  .chain-title {
+    font-size: 15px;
+  }
+
+  .chain-stage-node {
+    padding: 4px 7px;
+    font-size: 11.5px;
+  }
+
+  .recipe-card {
+    padding: 13px 12px;
+    border-radius: 14px;
+    gap: 10px;
+  }
+
+  .recipe-title {
+    font-size: 16px;
+  }
+
+  .recipe-formula-box {
+    padding: 10px 10px;
+  }
+
+  .formula-chip {
+    padding: 4px 7px;
+    font-size: 11.5px;
+  }
+
+  .formula-result {
+    padding: 7px 10px;
+  }
+
+  .formula-result-thumb {
+    width: 34px;
+    height: 34px;
+  }
+
+  .formula-result-name {
+    font-size: 14.5px;
+  }
+
+  .recipe-meta-grid {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+
+  .poem-card {
+    padding: 15px 14px 14px;
+    border-radius: 14px;
+    gap: 10px;
+  }
+
+  .poem-card::before {
+    inset: 5px;
+    border-radius: 10px;
+  }
+
+  .poem-title {
+    font-size: 17.5px;
+  }
+
+  .poem-verse-box {
+    padding: 12px 13px;
+  }
+
+  .poem-line {
+    font-size: 14.5px;
+    line-height: 1.88;
+  }
+
+  .poem-note-v {
+    font-size: 12.5px;
   }
 
   /* 编年纪事手机端 */

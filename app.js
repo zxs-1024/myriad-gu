@@ -5,6 +5,8 @@ const { CHARACTER_LIST } = require('./data/characters');
 const { EVENT_LIST } = require('./data/events');
 const { RELATION_LIST, GRAPH_PRESETS } = require('./data/relations');
 const { RENZU_CHAPTERS } = require('./data/renzu-meta');
+const { POEM_LIST, POEM_CATEGORIES } = require('./data/poems');
+const { RECIPE_LIST, REFINEMENT_CHAINS } = require('./data/recipes');
 
 App({
   globalData: {
@@ -20,7 +22,11 @@ App({
       events: EVENT_LIST,
       relations: RELATION_LIST,
       presets: GRAPH_PRESETS,
-      renzuMeta: RENZU_CHAPTERS
+      renzuMeta: RENZU_CHAPTERS,
+      poems: POEM_LIST,
+      poemCategories: POEM_CATEGORIES,
+      recipes: RECIPE_LIST,
+      refinementChains: REFINEMENT_CHAINS
     });
   },
 

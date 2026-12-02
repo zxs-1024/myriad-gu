@@ -13,7 +13,11 @@
     relations: window.GuCodexDataRelations.RELATION_LIST,
     presets: window.GuCodexDataRelations.GRAPH_PRESETS,
     renzuMeta: window.GuCodexDataRenzuMeta.RENZU_CHAPTERS,
-    renzuFull: window.GuCodexDataRenzuFull || null
+    renzuFull: window.GuCodexDataRenzuFull || null,
+    poems: (window.GuCodexDataPoems && window.GuCodexDataPoems.POEM_LIST) || [],
+    poemCategories: (window.GuCodexDataPoems && window.GuCodexDataPoems.POEM_CATEGORIES) || [],
+    recipes: (window.GuCodexDataRecipes && window.GuCodexDataRecipes.RECIPE_LIST) || [],
+    refinementChains: (window.GuCodexDataRecipes && window.GuCodexDataRecipes.REFINEMENT_CHAINS) || []
   });
 
   const RENZU_STORAGE_KEY = 'gu_codex_renzu_prefs_v1';
@@ -58,13 +62,19 @@
     activeTab: 'gu',
     phoneMode: false,
     keyword: '',
+    guSubMode: 'catalog',
     guTier: 'all',
     guPath: 'all',
+    recipeSortOrder: 'asc',
+    recipeRank: 'all',
+    recipeType: 'all',
+    recipeChain: 'all',
     charTier: 'all',
     charRegion: 'all',
     eventVolume: 'all',
     graphPreset: 'all-core',
     graphRelType: 'all',
+    poemCategory: 'all',
     renzuMode: store.hasFullRenzu() ? (savedRenzu.mode === 'guide' ? 'guide' : 'full') : 'guide',
     renzuTheme: savedRenzu.theme === 'paper' ? 'paper' : 'ink',
     renzuFont: [15, 17, 19].includes(Number(savedRenzu.font)) ? Number(savedRenzu.font) : 17,
@@ -212,15 +222,292 @@
     const renzuLabel = s.hasFullRenzu ? '篇人祖传' : '章导读';
     el.innerHTML = `
       <span class="hud-stat-capsule"><span class="hud-stat-dot dot-gold" aria-hidden="true"></span><strong class="hud-stat-num">${s.guCount}</strong><span class="hud-stat-label">典藏</span></span>
+      <span class="hud-stat-capsule"><span class="hud-stat-dot dot-amber" aria-hidden="true"></span><strong class="hud-stat-num">${s.recipeCount}</strong><span class="hud-stat-label">蛊方</span></span>
       <span class="hud-stat-capsule"><span class="hud-stat-dot dot-jade" aria-hidden="true"></span><strong class="hud-stat-num">${s.characterCount}</strong><span class="hud-stat-label">群像</span></span>
-      <span class="hud-stat-capsule"><span class="hud-stat-dot dot-vermilion" aria-hidden="true"></span><strong class="hud-stat-num">${s.eventCount}</strong><span class="hud-stat-label">纪事</span></span>
-      <span class="hud-stat-capsule"><span class="hud-stat-dot dot-sky" aria-hidden="true"></span><strong class="hud-stat-num">${renzuCount}</strong><span class="hud-stat-label">${renzuLabel}</span></span>
+      <span class="hud-stat-capsule"><span class="hud-stat-dot dot-rose" aria-hidden="true"></span><strong class="hud-stat-num">${s.poemCount}</strong><span class="hud-stat-label">诗词</span></span>
+      <span class="hud-stat-capsule hud-stat-extra"><span class="hud-stat-dot dot-vermilion" aria-hidden="true"></span><strong class="hud-stat-num">${s.eventCount}</strong><span class="hud-stat-label">纪事</span></span>
+      <span class="hud-stat-capsule hud-stat-extra"><span class="hud-stat-dot dot-sky" aria-hidden="true"></span><strong class="hud-stat-num">${renzuCount}</strong><span class="hud-stat-label">${renzuLabel}</span></span>
     `;
   }
 
-  // ==================== 万蛊图录 ====================
+  // ==================== 万蛊图录 & 升炼蛊方（一转↔九转） ====================
+  function renderGuSubModeSwitch() {
+    const isCatalog = state.guSubMode !== 'refinement';
+    return `
+      <div class="gu-mode-switch" role="tablist" aria-label="万蛊图录视图切换">
+        <button class="gu-mode-btn ${isCatalog ? 'active' : ''}" type="button" role="tab" aria-selected="${isCatalog ? 'true' : 'false'}" data-gu-submode="catalog">
+          <span class="gu-mode-glyph" aria-hidden="true">图</span>
+          <span class="gu-mode-label">万蛊图鉴</span>
+          <span class="gu-mode-count">${store.guList.length}</span>
+        </button>
+        <button class="gu-mode-btn ${!isCatalog ? 'active' : ''}" type="button" role="tab" aria-selected="${!isCatalog ? 'true' : 'false'}" data-gu-submode="refinement">
+          <span class="gu-mode-glyph" aria-hidden="true">炼</span>
+          <span class="gu-mode-label">升炼蛊方 (一转↔九转)</span>
+          <span class="gu-mode-count">${store.recipeList.length}</span>
+        </button>
+      </div>
+    `;
+  }
+
+  function renderFormulaChip(ing, role, highlightGuId) {
+    const roleLabel = role === 'main' ? '主蛊' : '辅蛊';
+    const countNum = Number(ing.count) || 1;
+    const isHighlight = Boolean(highlightGuId && ing.guId && ing.guId === highlightGuId);
+    const titleText = ing.note
+      ? `${ing.name}（${ing.rankLabel} ×${countNum}）· ${ing.note}`
+      : `${ing.name}（${ing.rankLabel} ×${countNum}）`;
+    const inner = `
+      <span class="formula-role">${roleLabel}</span>
+      <span class="formula-rank" style="color:${ing.rankColor}">${esc(ing.rankLabel)}</span>
+      <span class="formula-name">${esc(ing.name)}</span>
+      <span class="formula-count">×${countNum}</span>
+      ${ing.guId ? '<span class="formula-jump" aria-hidden="true">↗</span>' : ''}
+    `;
+    if (ing.guId) {
+      return `<button type="button" class="formula-chip is-clickable role-${role}${isHighlight ? ' is-highlight' : ''}" data-open-entity="gu:${esc(ing.guId)}" title="${esc(titleText)}">${inner}</button>`;
+    }
+    return `<span class="formula-chip is-static role-${role}" title="${esc(titleText)}">${inner}</span>`;
+  }
+
+  function renderRecipeFormulaHtml(rec, options) {
+    const opts = options || {};
+    const highlightGuId = opts.highlightGuId || '';
+    const compactClass = opts.compact ? ' is-compact' : '';
+    const parts = [];
+    (rec.mainGu || []).forEach((ing) => {
+      parts.push(renderFormulaChip(ing, 'main', highlightGuId));
+    });
+    (rec.auxGu || []).forEach((ing) => {
+      parts.push(renderFormulaChip(ing, 'aux', highlightGuId));
+    });
+    if (Array.isArray(rec.materials) && rec.materials.length > 0) {
+      const matText = rec.materials.join(' · ');
+      parts.push(`
+        <span class="formula-chip is-material" title="${esc(matText)}">
+          <span class="formula-role">炼材</span>
+          <span class="formula-mat-text">${esc(matText)}</span>
+        </span>
+      `);
+    }
+
+    const inputsHtml = parts.join('<span class="formula-op" aria-hidden="true">+</span>');
+    const isTargetCurrent = Boolean(highlightGuId && rec.resultGuId && rec.resultGuId === highlightGuId);
+    const meta = rec.resultGuMeta;
+    const thumbHtml = meta && meta.image
+      ? `<span class="formula-result-thumb" style="border-color:${rec.resultRankBorder}"><img src="${esc(resolveAssetUrl(meta.image))}" alt="${esc(rec.resultName)}" loading="lazy" /></span>`
+      : `<span class="formula-result-thumb formula-result-sigil" style="border-color:${rec.resultRankBorder}">${Sigil.renderSigilSvg(rec.path, rec.resultRank, 28)}</span>`;
+
+    const resultInner = `
+      ${thumbHtml}
+      <span class="formula-result-info">
+        <span class="formula-result-meta">
+          <span class="formula-result-tag">成蛊</span>
+          <span class="formula-result-rank" style="color:${rec.resultRankColor}">${esc(rec.resultRankLabel)}</span>
+        </span>
+        <span class="formula-result-name">${esc(rec.resultName)}${rec.resultGuId ? ' <span class="formula-jump" aria-hidden="true">↗</span>' : ''}</span>
+      </span>
+    `;
+    const resultHtml = rec.resultGuId
+      ? `<button type="button" class="formula-result is-clickable${isTargetCurrent ? ' is-highlight' : ''}" style="border-color:${rec.resultRankBorder}" data-open-entity="gu:${esc(rec.resultGuId)}" title="点击展开「${esc(rec.resultName)}」卷宗">${resultInner}</button>`
+      : `<div class="formula-result" style="border-color:${rec.resultRankBorder}">${resultInner}</div>`;
+
+    return `
+      <div class="recipe-formula-box${compactClass}">
+        <div class="formula-inputs">${inputsHtml}</div>
+        <div class="formula-arrow" aria-hidden="true">
+          <span class="formula-arrow-sym">⟹</span>
+          <span class="formula-arrow-text">合炼</span>
+        </div>
+        ${resultHtml}
+      </div>
+    `;
+  }
+
+  function renderChainCardHtml(chain, options) {
+    const opts = options || {};
+    const showFilterBtn = Boolean(opts.showFilterBtn);
+    const isActiveChain = Boolean(opts.activeChainId && opts.activeChainId === chain.id);
+    const highlightGuId = opts.highlightGuId || '';
+    const compactClass = opts.compact ? ' is-compact' : '';
+
+    const stagesHtml = (chain.stages || []).map((st, idx) => {
+      const isCurrent = Boolean(highlightGuId && st.guId && st.guId === highlightGuId);
+      const nodeInner = `
+        <span class="chain-stage-rank" style="color:${st.rankColor}">${esc(st.rankLabel)}</span>
+        <span class="chain-stage-name">${esc(st.name)}</span>
+        ${isCurrent ? '<span class="chain-current-badge">当前</span>' : ''}
+      `;
+      const nodeHtml = st.guId
+        ? `<button type="button" class="chain-stage-node is-clickable${isCurrent ? ' is-current' : ''}" data-open-entity="gu:${esc(st.guId)}" title="查看「${esc(st.name)}」卷宗">${nodeInner}</button>`
+        : `<span class="chain-stage-node is-static${isCurrent ? ' is-current' : ''}">${nodeInner}</span>`;
+      return idx < chain.stages.length - 1
+        ? `${nodeHtml}<span class="chain-arrow" aria-hidden="true">→</span>`
+        : nodeHtml;
+    }).join('');
+
+    return `
+      <article class="chain-card${compactClass}${isActiveChain ? ' is-active-chain' : ''}">
+        <div class="chain-card-head">
+          <div class="chain-head-left">
+            <span class="chain-path-pill" style="color:${chain.pathColor};border-color:${chain.pathColor}">
+              <span class="dot" style="background:${chain.pathColor}"></span>${esc(chain.pathName)}
+            </span>
+            <span class="chain-span-pill">${esc(chain.minRankLabel)} → ${esc(chain.maxRankLabel)}</span>
+          </div>
+          ${showFilterBtn ? `
+            <button type="button" class="chain-filter-btn ${isActiveChain ? 'active' : ''}" data-recipe-chain="${esc(chain.id)}">
+              ${isActiveChain ? '已筛本脉 · 取消' : '筛选本脉蛊方'}
+            </button>
+          ` : ''}
+        </div>
+        <div class="chain-title">${esc(chain.name)}</div>
+        ${!opts.compact && chain.summary ? `<div class="chain-summary">${esc(chain.summary)}</div>` : ''}
+        <div class="chain-ladder" role="list" aria-label="${esc(chain.name)}演化阶梯">${stagesHtml}</div>
+      </article>
+    `;
+  }
+
+  function renderRefinementPanel(el) {
+    const allRecipes = store.getRecipes();
+    const chains = store.getRefinementChains();
+    const rankCounts = {};
+    for (let r = 1; r <= 9; r++) rankCounts[r] = 0;
+    const typeCounts = { multi_gu: 0, rank_up: 0, special_ritual: 0 };
+    allRecipes.forEach((rec) => {
+      const rn = Number(rec.resultRank);
+      if (rankCounts[rn] !== undefined) rankCounts[rn] += 1;
+      if (typeCounts[rec.recipeType] !== undefined) typeCounts[rec.recipeType] += 1;
+    });
+
+    const filtered = store.queryRecipes({
+      rank: state.recipeRank,
+      recipeType: state.recipeType,
+      chainId: state.recipeChain,
+      keyword: state.keyword,
+      sortOrder: state.recipeSortOrder
+    });
+
+    const activeChainObj = state.recipeChain !== 'all'
+      ? chains.find((c) => c.id === state.recipeChain) || null
+      : null;
+
+    const recipeTypes = [
+      { id: 'all', name: '全部配方', color: '#D9B66B', count: allRecipes.length },
+      { id: 'multi_gu', name: Schema.RECIPE_TYPES.multi_gu.name, color: Schema.RECIPE_TYPES.multi_gu.color, count: typeCounts.multi_gu },
+      { id: 'rank_up', name: Schema.RECIPE_TYPES.rank_up.name, color: Schema.RECIPE_TYPES.rank_up.color, count: typeCounts.rank_up },
+      { id: 'special_ritual', name: Schema.RECIPE_TYPES.special_ritual.name, color: Schema.RECIPE_TYPES.special_ritual.color, count: typeCounts.special_ritual }
+    ];
+
+    const rankButtons = [`<button class="filter-pill ${state.recipeRank === 'all' ? 'active' : ''}" data-recipe-rank="all" type="button">全转阶 <span class="pill-count">${allRecipes.length}</span></button>`];
+    for (let r = 1; r <= 9; r++) {
+      const rm = Schema.getRankMeta(r);
+      const isAct = String(state.recipeRank) === String(r);
+      rankButtons.push(`
+        <button class="filter-pill ${isAct ? 'active' : ''}" data-recipe-rank="${r}" type="button">
+          <span class="dot" style="background:${rm.color}"></span>${esc(rm.label)} <span class="pill-count">${rankCounts[r]}</span>
+        </button>
+      `);
+    }
+
+    el.innerHTML = `
+      ${renderGuSubModeSwitch()}
+      <div class="section-bar recipe-head-bar">
+        <div>
+          <div class="section-title">一转 ↔ 九转 · 升炼蛊方</div>
+          <div class="section-desc">收录 ${filtered.length} / ${allRecipes.length} 条多蛊合炼与跨转升炼方 · 点击带 ↗ 之主蛊、辅蛊与成蛊可直达卷宗</div>
+        </div>
+        <div class="sort-toggle-group" role="group" aria-label="蛊方转阶排序">
+          <button class="sort-toggle-btn ${state.recipeSortOrder === 'asc' ? 'active' : ''}" type="button" data-recipe-sort="asc">↑ 正排 一转→九转</button>
+          <button class="sort-toggle-btn ${state.recipeSortOrder === 'desc' ? 'active' : ''}" type="button" data-recipe-sort="desc">↓ 倒排 九转→一转</button>
+        </div>
+      </div>
+
+      <div class="pill-row scroll-row rank-filter-row" aria-label="一转至九转筛选">
+        ${rankButtons.join('')}
+      </div>
+
+      <div class="pill-row recipe-type-row" aria-label="蛊方类型筛选">
+        ${recipeTypes.map((t) => `
+          <button class="filter-pill ${state.recipeType === t.id ? 'active' : ''}" data-recipe-type="${t.id}" type="button">
+            ${t.id !== 'all' ? `<span class="dot" style="background:${t.color}"></span>` : ''}${esc(t.name)} <span class="pill-count">${t.count}</span>
+          </button>
+        `).join('')}
+        ${activeChainObj ? `
+          <button class="filter-pill active-chain-clear" type="button" data-recipe-chain="all">
+            脉络：${esc(activeChainObj.name)} ✕
+          </button>
+        ` : ''}
+      </div>
+
+      <section class="chains-showcase" aria-label="经典跨转升炼脉络">
+        <div class="sub-section-head">
+          <h3 class="sub-section-title">经典跨转升炼脉络（${chains.length} 脉）</h3>
+          <span class="sub-section-hint">轻触阶位直览蛊虫卷宗 · 点击「筛选本脉蛊方」联动下方合炼图鉴</span>
+        </div>
+        <div class="chain-grid">
+          ${chains.map((c) => renderChainCardHtml(c, { showFilterBtn: true, activeChainId: state.recipeChain })).join('')}
+        </div>
+      </section>
+
+      <section class="recipes-showcase" id="recipeListAnchor" aria-label="多蛊合炼蛊方图鉴">
+        <div class="sub-section-head">
+          <h3 class="sub-section-title">多蛊合炼蛊方图鉴（${filtered.length} / ${allRecipes.length}）</h3>
+          <span class="sub-section-hint">${state.recipeSortOrder === 'asc' ? '当前正排：一转凡蛊 → 九转尊蛊' : '当前倒排：九转尊蛊 → 一转凡蛊'}</span>
+        </div>
+        ${filtered.length ? `
+          <div class="recipe-grid">
+            ${filtered.map((rec) => `
+              <article class="recipe-card recipe-tier-${esc(rec.resultRankTier)}">
+                <div class="recipe-card-head">
+                  <div class="recipe-badges">
+                    <span class="seal-badge" style="color:${rec.resultRankColor};border-color:${rec.resultRankBorder}">${esc(rec.resultRankLabel)}</span>
+                    <span class="seal-badge" style="color:${rec.pathColor};border-color:${rec.pathColor}">${esc(rec.pathName)}</span>
+                    <span class="recipe-type-pill" style="color:${rec.recipeTypeColor};background:${rec.recipeTypeBg};border-color:${rec.recipeTypeBorder}">${esc(rec.recipeTypeName)}</span>
+                    ${rec.chainName ? `<button type="button" class="recipe-chain-tag" data-recipe-chain="${esc(rec.chainId)}" title="按「${esc(rec.chainName)}」筛选">${esc(rec.chainName)}</button>` : ''}
+                  </div>
+                  <h4 class="recipe-title">${esc(rec.name)}</h4>
+                </div>
+
+                ${renderRecipeFormulaHtml(rec)}
+
+                <div class="recipe-meta-grid">
+                  <div class="recipe-meta-item">
+                    <span class="recipe-meta-k">炼制手法</span>
+                    <span class="recipe-meta-v">${esc(rec.method)}</span>
+                  </div>
+                  <div class="recipe-meta-item">
+                    <span class="recipe-meta-k">成蛊难度</span>
+                    <span class="recipe-meta-v">${esc(rec.difficulty)}</span>
+                  </div>
+                </div>
+
+                ${rec.loreNote ? `<div class="recipe-lore"><span class="recipe-lore-k">原著典故：</span>${esc(rec.loreNote)}</div>` : ''}
+
+                ${((rec.characters && rec.characters.length) || (rec.events && rec.events.length)) ? `
+                  <div class="chip-list recipe-links">
+                    ${(rec.characters || []).map((c) => `<span class="entity-chip chip-character" data-open-entity="character:${esc(c.id)}">${esc(c.name)}</span>`).join('')}
+                    ${(rec.events || []).map((ev) => `<span class="entity-chip chip-event" data-open-entity="event:${esc(ev.id)}">${esc(ev.title)}</span>`).join('')}
+                  </div>
+                ` : ''}
+              </article>
+            `).join('')}
+          </div>
+        ` : `
+          <div class="empty-box">
+            <div>未觅得符合当前转阶、类型或关键词的升炼蛊方。</div>
+            <button type="button" class="ghost-btn empty-reset-btn" data-recipe-reset="1">重置蛊方筛选</button>
+          </div>
+        `}
+      </section>
+    `;
+  }
+
   function renderGuPanel() {
     const el = document.getElementById('panel-gu');
+    if (state.guSubMode === 'refinement') {
+      renderRefinementPanel(el);
+      return;
+    }
     const tiers = [
       { id: 'all', label: '全部典藏' },
       { id: 'venerable', label: '九转尊蛊' },
@@ -242,6 +529,7 @@
     const list = store.queryGu(filters);
 
     el.innerHTML = `
+      ${renderGuSubModeSwitch()}
       <div class="section-bar">
         <div class="section-title">万蛊图录</div>
         <div class="section-desc">收录 ${list.length} / ${store.guList.length} · 蛊虫 · 仙蛊屋 · 仙道/炼道/凡道杀招 · 轻触卡片 3D 翻面观详</div>
@@ -298,7 +586,7 @@
       return `
         <div class="flip-card tier-${esc(item.rankTier)}" data-flip-card="1">
           <div class="flip-inner">
-            <div class="flip-face" style="border-color:${item.rankBorder}">
+            <div class="flip-face flip-front" style="border-color:${item.rankBorder}">
               <div class="card-top">
                 <span class="seal-badge" style="color:${item.rankColor};border-color:${item.rankBorder}">${esc(item.rankLabel)}</span>
                 <span class="seal-badge" style="color:${item.pathColor};border-color:${item.pathColor}">${esc(item.pathShort)}</span>
@@ -350,7 +638,7 @@
     return `
       <div class="flip-card tier-${esc(item.rankTier)}" data-flip-card="1">
         <div class="flip-inner">
-          <div class="flip-face" style="border-color:${item.rankBorder}">
+          <div class="flip-face flip-front" style="border-color:${item.rankBorder}">
             <div class="card-top">
               <span class="seal-badge" style="color:${item.rankColor};border-color:${item.rankBorder}">${esc(item.rankLabel)}</span>
               <span class="seal-badge" style="color:${item.regionColor};border-color:${item.regionColor}">${esc(item.regionName)}</span>
@@ -912,6 +1200,178 @@
     }
   }
 
+  // ==================== 原著诗词典藏 ====================
+  function renderPoemsPanel() {
+    const el = document.getElementById('panel-poems');
+    if (!el) return;
+    const categories = store.getPoemCategories();
+    const list = store.queryPoems({
+      category: state.poemCategory,
+      keyword: state.keyword
+    });
+    const activeCatObj = state.poemCategory !== 'all'
+      ? categories.find((c) => c.id === state.poemCategory) || null
+      : null;
+
+    el.innerHTML = `
+      <div class="section-bar">
+        <div class="section-title">原著诗词典藏</div>
+        <div class="section-desc">收录 ${list.length} / ${store.poemList.length} 首原著诗篇 · 方源心志 · 尊者绝唱 · 音道名歌 · 蛊界箴谣</div>
+      </div>
+
+      <div class="pill-row scroll-row poem-cat-row" aria-label="原著诗词分类筛选">
+        <button class="filter-pill ${state.poemCategory === 'all' ? 'active' : ''}" data-poem-cat="all" type="button">
+          全部诗词 <span class="pill-count">${store.poemList.length}</span>
+        </button>
+        ${categories.map((cat) => `
+          <button class="filter-pill ${state.poemCategory === cat.id ? 'active' : ''}" data-poem-cat="${esc(cat.id)}" type="button">
+            <span class="dot" style="background:${cat.color}"></span>${esc(cat.name)} <span class="pill-count">${cat.count}</span>
+          </button>
+        `).join('')}
+      </div>
+
+      ${activeCatObj && activeCatObj.desc ? `<div class="poem-cat-banner"><span class="dot" style="background:${activeCatObj.color}"></span>${esc(activeCatObj.name)}：${esc(activeCatObj.desc)}</div>` : ''}
+
+      ${list.length ? `
+        <div class="poem-grid">
+          ${list.map((poem) => `
+            <article class="poem-card" style="--poem-accent:${poem.categoryColor}">
+              <div class="poem-card-head">
+                <span class="poem-cat-badge" style="color:${poem.categoryColor};border-color:${poem.categoryColor}">
+                  <span class="dot" style="background:${poem.categoryColor}"></span>${esc(poem.categoryName)}
+                </span>
+                <span class="poem-chapter-hint">${esc(poem.chapterHint || poem.volumeName)}</span>
+              </div>
+
+              <div class="poem-title-block">
+                <h3 class="poem-title">${esc(poem.title)}</h3>
+                <div class="poem-author">—— ${esc(poem.author)}</div>
+              </div>
+
+              <blockquote class="poem-verse-box">
+                ${(poem.lines || []).map((line) => `<p class="poem-line">${esc(line)}</p>`).join('')}
+              </blockquote>
+
+              ${poem.context ? `
+                <div class="poem-note-block">
+                  <span class="poem-note-k">出处语境</span>
+                  <p class="poem-note-v">${esc(poem.context)}</p>
+                </div>
+              ` : ''}
+
+              ${poem.commentary ? `
+                <div class="poem-note-block poem-commentary-block">
+                  <span class="poem-note-k">典籍赏析</span>
+                  <p class="poem-note-v">${esc(poem.commentary)}</p>
+                </div>
+              ` : ''}
+
+              ${(poem.tags && poem.tags.length) ? `
+                <div class="poem-tag-row">
+                  ${poem.tags.map((tag) => `<span class="poem-tag-seal"># ${esc(tag)}</span>`).join('')}
+                </div>
+              ` : ''}
+
+              ${((poem.characters && poem.characters.length) || (poem.guList && poem.guList.length) || (poem.events && poem.events.length)) ? `
+                <div class="chip-list poem-links">
+                  ${(poem.characters || []).map((c) => `<span class="entity-chip chip-character" data-open-entity="character:${esc(c.id)}">${esc(c.name)}</span>`).join('')}
+                  ${(poem.guList || []).map((g) => `<span class="entity-chip chip-gu" data-open-entity="gu:${esc(g.id)}"><span class="chip-cat-dot" style="background:${g.categoryColor || '#E8D5A8'}"></span>${esc(g.name)}</span>`).join('')}
+                  ${(poem.events || []).map((ev) => `<span class="entity-chip chip-event" data-open-entity="event:${esc(ev.id)}">${esc(ev.title)}</span>`).join('')}
+                </div>
+              ` : ''}
+            </article>
+          `).join('')}
+        </div>
+      ` : '<div class="empty-box">未觅得符合条件的原著诗词。</div>'}
+    `;
+  }
+
+  function renderDossierPoemsHtml(poems) {
+    if (!Array.isArray(poems) || poems.length === 0) return '';
+    return `
+      <div class="dossier-sec dossier-poems-sec">
+        <div class="dossier-sec-h">关联原著诗词（${poems.length}）</div>
+        <div class="dossier-poem-list">
+          ${poems.map((poem) => `
+            <div class="dossier-poem-item" style="--poem-accent:${poem.categoryColor}">
+              <div class="dossier-poem-head">
+                <strong class="dossier-poem-title">${esc(poem.title)}</strong>
+                <span class="poem-cat-badge poem-cat-badge-sm" style="color:${poem.categoryColor};border-color:${poem.categoryColor}">${esc(poem.categoryName)}</span>
+              </div>
+              <div class="dossier-poem-meta">${esc(poem.author)}${poem.chapterHint ? ` · ${esc(poem.chapterHint)}` : ''}</div>
+              <div class="dossier-poem-lines">
+                ${(poem.lines || []).map((line) => `<div class="dossier-poem-line">${esc(line)}</div>`).join('')}
+              </div>
+              ${poem.commentary ? `<div class="dossier-poem-comment">${esc(poem.commentary)}</div>` : ''}
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    `;
+  }
+
+  function renderDossierRefinementHtml(detail) {
+    const info = detail && detail.refinementInfo;
+    if (!info) return '';
+    const chains = Array.isArray(info.chains) ? info.chains : [];
+    const craftedBy = Array.isArray(info.craftedBy) ? info.craftedBy : [];
+    const usedIn = Array.isArray(info.usedIn) ? info.usedIn : [];
+    if (!chains.length && !craftedBy.length && !usedIn.length) return '';
+
+    const blocks = [];
+    if (chains.length) {
+      blocks.push(`
+        <div class="dossier-sec dossier-refinement-sec">
+          <div class="dossier-sec-h">所属跨转升炼脉络（${chains.length}）</div>
+          <div class="dossier-chain-list">
+            ${chains.map((c) => renderChainCardHtml(c, { compact: true, highlightGuId: detail.id })).join('')}
+          </div>
+        </div>
+      `);
+    }
+    if (craftedBy.length) {
+      blocks.push(`
+        <div class="dossier-sec dossier-refinement-sec">
+          <div class="dossier-sec-h">合炼此蛊之完整蛊方（${craftedBy.length}）</div>
+          <div class="dossier-recipe-list">
+            ${craftedBy.map((rec) => `
+              <div class="dossier-recipe-item">
+                <div class="dossier-recipe-head">
+                  <strong class="dossier-recipe-name">${esc(rec.name)}</strong>
+                  <span class="recipe-type-pill" style="color:${rec.recipeTypeColor};background:${rec.recipeTypeBg};border-color:${rec.recipeTypeBorder}">${esc(rec.recipeTypeName)}</span>
+                </div>
+                ${renderRecipeFormulaHtml(rec, { compact: true, highlightGuId: detail.id })}
+                <div class="dossier-recipe-foot">
+                  <span><strong>炼法：</strong>${esc(rec.method)}</span>
+                  <span><strong>难度：</strong>${esc(rec.difficulty)}</span>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `);
+    }
+    if (usedIn.length) {
+      blocks.push(`
+        <div class="dossier-sec dossier-refinement-sec">
+          <div class="dossier-sec-h">可作为材料升炼 / 合炼之目标（${usedIn.length}）</div>
+          <div class="dossier-recipe-list">
+            ${usedIn.map((rec) => `
+              <div class="dossier-recipe-item">
+                <div class="dossier-recipe-head">
+                  <strong class="dossier-recipe-name">${esc(rec.name)}</strong>
+                  <span class="seal-badge" style="color:${rec.resultRankColor};border-color:${rec.resultRankBorder}">${esc(rec.resultRankLabel)}</span>
+                </div>
+                ${renderRecipeFormulaHtml(rec, { compact: true, highlightGuId: detail.id })}
+              </div>
+            `).join('')}
+          </div>
+        </div>
+      `);
+    }
+    return blocks.join('');
+  }
+
   // ==================== 统一卷宗弹窗 ====================
   function openDossier(type, id, pushHistory = true) {
     const detail = store.getEntityDetail(type, id);
@@ -964,9 +1424,11 @@
         ` : ''}
         <div class="dossier-sec"><div class="dossier-sec-h">食粮消耗</div><div class="dossier-sec-p">${esc(detail.food)}</div></div>
         <div class="dossier-sec"><div class="dossier-sec-h">历史渊源与典故</div><div class="dossier-sec-p">${esc(detail.refinement)}</div></div>
+        ${renderDossierRefinementHtml(detail)}
         ${detail.owners.length ? `<div class="dossier-sec"><div class="dossier-sec-h">关联持有者</div><div class="chip-list">${detail.owners.map((c) => `<span class="entity-chip chip-character" data-open-entity="character:${esc(c.id)}">${esc(c.name)} · ${esc(c.rankLabel)}</span>`).join('')}</div></div>` : ''}
         ${detail.events.length ? `<div class="dossier-sec"><div class="dossier-sec-h">关联重大事件</div><div class="chip-list">${detail.events.map((e) => `<span class="entity-chip chip-event" data-open-entity="event:${esc(e.id)}">${esc(e.title)}</span>`).join('')}</div></div>` : ''}
         ${detail.renzuSections.length ? `<div class="dossier-sec"><div class="dossier-sec-h">《人祖传》典故出处</div>${detail.renzuSections.map((s) => `<div class="dossier-renzu-ref">${esc(s.chapterTitle)} · ${esc(s.title)}</div><div class="dossier-sec-p">${esc(s.allegory)}</div>`).join('')}</div>` : ''}
+        ${renderDossierPoemsHtml(detail.poems)}
       `;
     } else if (type === 'character') {
       const visualHtml = renderVisualSlot(detail, detail.primaryPath, 80, 'dossier-art-frame', {
@@ -994,6 +1456,7 @@
         ${detail.signatureGu.length ? `<div class="dossier-sec"><div class="dossier-sec-h">本命蛊与标志蛊虫 · 仙蛊屋 · 杀招</div><div class="chip-list">${detail.signatureGu.map((g) => `<span class="entity-chip chip-gu" data-open-entity="gu:${esc(g.id)}"><span class="chip-cat-dot" style="background:${g.categoryColor || '#E8D5A8'}"></span>${esc(g.name)}<span class="chip-cat-tag" style="color:${g.categoryColor || '#E8D5A8'}">${esc(g.guKindLabel || g.categoryName)}</span></span>`).join('')}</div></div>` : ''}
         ${detail.relations.length ? `<div class="dossier-sec"><div class="dossier-sec-h">宿命羁绊（${detail.relations.length}）</div>${detail.relations.map((r) => `<div class="rel-row-card" data-open-entity="character:${esc(r.peer.id)}"><div class="rel-row-head"><strong>${esc(r.peer.name)}</strong><span class="rel-row-label" style="color:${r.color}">${esc(r.label)}</span></div><div class="rel-row-desc">${esc(r.description)}</div></div>`).join('')}</div>` : ''}
         ${detail.events.length ? `<div class="dossier-sec"><div class="dossier-sec-h">亲历重大事件</div><div class="chip-list">${detail.events.map((e) => `<span class="entity-chip chip-event" data-open-entity="event:${esc(e.id)}">${esc(e.title)}</span>`).join('')}</div></div>` : ''}
+        ${renderDossierPoemsHtml(detail.poems)}
       `;
     } else if (type === 'event') {
       body.innerHTML = `
@@ -1005,6 +1468,7 @@
         <div class="dossier-sec"><div class="dossier-sec-h">深远影响</div><div class="dossier-sec-p">${esc(detail.aftermath)}</div></div>
         ${detail.characters.length ? `<div class="dossier-sec"><div class="dossier-sec-h">关键人物</div><div class="chip-list">${detail.characters.map((c) => `<span class="entity-chip chip-character" data-open-entity="character:${esc(c.id)}">${esc(c.name)}（${esc(c.rankLabel)}）</span>`).join('')}</div></div>` : ''}
         ${detail.guList.length ? `<div class="dossier-sec"><div class="dossier-sec-h">核心登场蛊虫 · 仙蛊屋 · 杀招</div><div class="chip-list">${detail.guList.map((g) => `<span class="entity-chip chip-gu" data-open-entity="gu:${esc(g.id)}"><span class="chip-cat-dot" style="background:${g.categoryColor || '#E8D5A8'}"></span>${esc(g.name)}<span class="chip-cat-tag" style="color:${g.categoryColor || '#E8D5A8'}">${esc(g.guKindLabel || g.categoryName)}</span></span>`).join('')}</div></div>` : ''}
+        ${renderDossierPoemsHtml(detail.poems)}
       `;
     }
 
@@ -1119,6 +1583,7 @@
     else if (state.activeTab === 'event') renderEventPanel();
     else if (state.activeTab === 'graph') renderGraphPanel();
     else if (state.activeTab === 'renzu') renderRenzuPanel();
+    else if (state.activeTab === 'poems') renderPoemsPanel();
   }
 
   // ==================== 全局事件委托 ====================
@@ -1163,6 +1628,9 @@
 
     const flipCard = e.target.closest('[data-flip-card]');
     if (flipCard) {
+      if (e.target.closest('button, a, [data-open-entity], [data-zoom-image], [data-focus-graph]')) {
+        return;
+      }
       flipCard.classList.toggle('is-flipped');
       return;
     }
@@ -1170,6 +1638,77 @@
     const tabBtn = e.target.closest('[data-tab]');
     if (tabBtn) {
       switchTab(tabBtn.dataset.tab);
+      return;
+    }
+
+    const guSubModeBtn = e.target.closest('[data-gu-submode]');
+    if (guSubModeBtn) {
+      state.guSubMode = guSubModeBtn.dataset.guSubmode === 'refinement' ? 'refinement' : 'catalog';
+      renderGuPanel();
+      return;
+    }
+    const recipeSortBtn = e.target.closest('[data-recipe-sort]');
+    if (recipeSortBtn) {
+      state.recipeSortOrder = recipeSortBtn.dataset.recipeSort === 'desc' ? 'desc' : 'asc';
+      renderGuPanel();
+      return;
+    }
+    const recipeRankBtn = e.target.closest('[data-recipe-rank]');
+    if (recipeRankBtn) {
+      state.recipeRank = recipeRankBtn.dataset.recipeRank;
+      renderGuPanel();
+      return;
+    }
+    const recipeTypeBtn = e.target.closest('[data-recipe-type]');
+    if (recipeTypeBtn) {
+      state.recipeType = recipeTypeBtn.dataset.recipeType;
+      renderGuPanel();
+      return;
+    }
+    const recipeChainBtn = e.target.closest('[data-recipe-chain]');
+    if (recipeChainBtn) {
+      const targetChain = recipeChainBtn.dataset.recipeChain;
+      const nextChain = (targetChain === 'all' || state.recipeChain === targetChain) ? 'all' : targetChain;
+      state.recipeChain = nextChain;
+      if (nextChain !== 'all') {
+        const probe = store.queryRecipes({
+          rank: state.recipeRank,
+          recipeType: state.recipeType,
+          chainId: nextChain,
+          keyword: state.keyword
+        });
+        if (!probe.length) {
+          state.recipeRank = 'all';
+          state.recipeType = 'all';
+        }
+      }
+      renderGuPanel();
+      if (nextChain !== 'all') {
+        const anchor = document.getElementById('recipeListAnchor');
+        if (anchor && typeof anchor.scrollIntoView === 'function') {
+          anchor.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth', block: 'start' });
+        }
+      }
+      return;
+    }
+    if (e.target.closest('[data-recipe-reset]')) {
+      state.recipeRank = 'all';
+      state.recipeType = 'all';
+      state.recipeChain = 'all';
+      if (state.keyword) {
+        state.keyword = '';
+        const si = document.getElementById('globalSearchInput');
+        const sc = document.getElementById('globalSearchClear');
+        if (si) si.value = '';
+        if (sc) sc.classList.add('hidden');
+      }
+      renderGuPanel();
+      return;
+    }
+    const poemCatBtn = e.target.closest('[data-poem-cat]');
+    if (poemCatBtn) {
+      state.poemCategory = poemCatBtn.dataset.poemCat;
+      renderPoemsPanel();
       return;
     }
 
@@ -1271,7 +1810,7 @@
   searchInput.addEventListener('input', () => {
     state.keyword = searchInput.value.trim();
     searchClear.classList.toggle('hidden', !state.keyword);
-    if (['gu', 'character', 'event'].includes(state.activeTab)) {
+    if (['gu', 'character', 'event', 'poems'].includes(state.activeTab)) {
       renderActiveTab();
     }
   });
@@ -1359,7 +1898,70 @@
     }
   });
 
-  // 启动首屏
+  // PWA：注册 Service Worker 并接管桌面/安卓安装提示
+  function initPwaSupport() {
+    const isStandalone =
+      (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+      window.navigator.standalone === true;
+
+    const installBtn = document.getElementById('pwaInstallBtn');
+    let deferredPrompt = null;
+
+    if (installBtn && !isStandalone) {
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        installBtn.classList.remove('hidden');
+      });
+
+      installBtn.addEventListener('click', async () => {
+        if (!deferredPrompt) return;
+        const promptEvt = deferredPrompt;
+        deferredPrompt = null;
+        installBtn.classList.add('hidden');
+        try {
+          await promptEvt.prompt();
+          const choice = await promptEvt.userChoice;
+          if (!choice || choice.outcome !== 'accepted') {
+            // 用户取消后不再强制弹出，待浏览器下一次触发
+          }
+        } catch (err) {
+          // 忽略浏览器取消或环境受限异常
+        }
+      });
+
+      window.addEventListener('appinstalled', () => {
+        deferredPrompt = null;
+        installBtn.classList.add('hidden');
+      });
+    }
+
+    if (!('serviceWorker' in navigator)) return;
+    const isSecure =
+      window.location.protocol === 'https:' ||
+      window.location.hostname === 'localhost' ||
+      window.location.hostname === '127.0.0.1';
+    if (!isSecure) return;
+    // 源码根目录的 preview.html 无根目录 /sw.js，仅在正式构建根目录注册
+    if (/\/preview\.html$/i.test(window.location.pathname)) return;
+
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(() => {});
+    });
+  }
+
+  // 启动首屏（支持 PWA 桌面长按快捷方式 ?tab=gu|character|event|graph|renzu|poems 与 ?tab=gu&mode=refinement）
+  initPwaSupport();
   updateGlobalStats();
-  renderGuPanel();
+  const urlParams = new URLSearchParams(window.location.search);
+  const initialTab = urlParams.get('tab');
+  const initialMode = urlParams.get('mode');
+  if (initialMode === 'refinement') {
+    state.guSubMode = 'refinement';
+  }
+  if (['gu', 'character', 'event', 'graph', 'renzu', 'poems'].includes(initialTab)) {
+    switchTab(initialTab);
+  } else {
+    renderGuPanel();
+  }
 })();

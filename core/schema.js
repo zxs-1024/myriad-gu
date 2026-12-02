@@ -102,6 +102,60 @@
     subordinate: { id: 'subordinate', name: '隶属护道', color: '#8F9BA8', dash: [2, 3] }
   };
 
+  const RECIPE_TYPES = {
+    multi_gu: {
+      id: 'multi_gu',
+      name: '多蛊合炼',
+      short: '多蛊合炼',
+      color: '#E8BE5A',
+      bg: 'rgba(232,190,90,0.16)',
+      border: 'rgba(232,190,90,0.46)'
+    },
+    rank_up: {
+      id: 'rank_up',
+      name: '同系升炼',
+      short: '同系升炼',
+      color: '#78B67A',
+      bg: 'rgba(120,182,122,0.16)',
+      border: 'rgba(120,182,122,0.45)'
+    },
+    special_ritual: {
+      id: 'special_ritual',
+      name: '绝世秘炼',
+      short: '绝世秘炼',
+      color: '#C69CF2',
+      bg: 'rgba(198,156,242,0.16)',
+      border: 'rgba(198,156,242,0.48)'
+    }
+  };
+
+  const POEM_CATEGORIES = {
+    fangyuan: {
+      id: 'fangyuan',
+      name: '方源心志',
+      color: '#E0893D',
+      desc: '古月方源五百载魔心独白与求道诗篇'
+    },
+    venerable_hero: {
+      id: 'venerable_hero',
+      name: '尊者豪杰',
+      color: '#D9B66B',
+      desc: '历代九转尊者与五域枭雄绝唱诗号'
+    },
+    sound_song: {
+      id: 'sound_song',
+      name: '音道名歌',
+      color: '#D98CA8',
+      desc: '凤九歌音道名曲与蛊界传世长歌'
+    },
+    codex_maxim: {
+      id: 'codex_maxim',
+      name: '蛊界箴谣',
+      color: '#8ED1B2',
+      desc: '《人祖传》寓言箴言与天地大道铁律'
+    }
+  };
+
   function getPathMeta(pathId) {
     return PATHS[pathId] || { id: pathId || 'unknown', name: pathId || '秘道', short: '秘', color: '#B7AA96', glow: 'rgba(183,170,150,0.2)', sigil: 'orb', desc: '蛊界诸道之一。' };
   }
@@ -131,6 +185,19 @@
     return RELATION_TYPES[typeId] || RELATION_TYPES.ally;
   }
 
+  function getRecipeTypeMeta(typeId) {
+    return RECIPE_TYPES[typeId] || RECIPE_TYPES.multi_gu;
+  }
+
+  function getPoemCategoryMeta(categoryId) {
+    return POEM_CATEGORIES[categoryId] || {
+      id: categoryId || 'other',
+      name: categoryId || '典籍诗篇',
+      color: '#B7AA96',
+      desc: '蛊界典籍收录诗篇。'
+    };
+  }
+
   function validateDataset(dataset) {
     const errors = [];
     const warnings = [];
@@ -140,6 +207,20 @@
     const relations = Array.isArray(dataset && dataset.relations) ? dataset.relations : [];
     const presets = Array.isArray(dataset && dataset.presets) ? dataset.presets : [];
     const renzuMeta = Array.isArray(dataset && dataset.renzuMeta) ? dataset.renzuMeta : [];
+    const poems = Array.isArray(dataset && dataset.poems) ? dataset.poems : [];
+    const recipes = Array.isArray(dataset && dataset.recipes) ? dataset.recipes : [];
+    const refinementChains = Array.isArray(dataset && dataset.refinementChains) ? dataset.refinementChains : [];
+
+    const validPoemCatIds = new Set(Object.keys(POEM_CATEGORIES));
+    if (Array.isArray(dataset && dataset.poemCategories)) {
+      dataset.poemCategories.forEach((cat) => {
+        if (cat && cat.id) validPoemCatIds.add(cat.id);
+      });
+    } else if (dataset && dataset.poemCategories && typeof dataset.poemCategories === 'object') {
+      Object.keys(dataset.poemCategories).forEach((k) => validPoemCatIds.add(k));
+    }
+
+    const volumeIds = new Set(VOLUMES.map((v) => v.id));
 
     const guIds = new Set();
     const charIds = new Set();
@@ -260,6 +341,142 @@
       });
     });
 
+    // 原著诗词校验
+    const poemIds = new Set();
+    poems.forEach((poem, idx) => {
+      if (!poem || !poem.id || !poem.title) {
+        errors.push(`poems[${idx}] 缺少 id 或 title`);
+        return;
+      }
+      if (poemIds.has(poem.id)) errors.push(`poems 重复 id: ${poem.id}`);
+      poemIds.add(poem.id);
+      if (!poem.category || !String(poem.category).trim()) {
+        errors.push(`poems[${poem.id}] 缺少 category`);
+      } else if (!validPoemCatIds.has(poem.category)) {
+        errors.push(`poems[${poem.id}] 使用了未登记诗词分类: ${poem.category}`);
+      }
+      if (!poem.author || !String(poem.author).trim()) {
+        errors.push(`poems[${poem.id}] 缺少 author`);
+      }
+      if (!Array.isArray(poem.lines) || poem.lines.filter((line) => String(line || '').trim()).length === 0) {
+        errors.push(`poems[${poem.id}] 缺少非空 lines 诗句数组`);
+      }
+      if (poem.volume && !volumeIds.has(poem.volume)) {
+        warnings.push(`poems[${poem.id}] 使用了未登记卷目: ${poem.volume}`);
+      }
+      (poem.characterIds || []).forEach((cid) => {
+        if (!charIds.has(cid)) errors.push(`poems[${poem.id}] 引用了不存在的 characterId: ${cid}`);
+      });
+      (poem.guIds || []).forEach((gid) => {
+        if (!guIds.has(gid)) errors.push(`poems[${poem.id}] 引用了不存在的 guId: ${gid}`);
+      });
+      (poem.eventIds || []).forEach((eid) => {
+        if (!eventIds.has(eid)) errors.push(`poems[${poem.id}] 引用了不存在的 eventId: ${eid}`);
+      });
+    });
+
+    // 升炼脉络首轮校验（收集 chainIds）
+    const chainIds = new Set();
+    refinementChains.forEach((chain, idx) => {
+      if (!chain || !chain.id || !chain.name) {
+        errors.push(`refinementChains[${idx}] 缺少 id 或 name`);
+        return;
+      }
+      if (chainIds.has(chain.id)) errors.push(`refinementChains 重复 id: ${chain.id}`);
+      chainIds.add(chain.id);
+      if (!chain.path || !String(chain.path).trim()) {
+        errors.push(`refinementChains[${chain.id}] 缺少 path`);
+      } else if (!PATHS[chain.path]) {
+        warnings.push(`refinementChains[${chain.id}] 使用了未登记流派: ${chain.path}`);
+      }
+      if (!Array.isArray(chain.stages) || chain.stages.length === 0) {
+        errors.push(`refinementChains[${chain.id}] 缺少非空 stages 数组`);
+      }
+    });
+
+    // 蛊方校验
+    const recipeIds = new Set();
+    recipes.forEach((recipe, idx) => {
+      if (!recipe || !recipe.id || !recipe.name) {
+        errors.push(`recipes[${idx}] 缺少 id 或 name`);
+        return;
+      }
+      if (recipeIds.has(recipe.id)) errors.push(`recipes 重复 id: ${recipe.id}`);
+      recipeIds.add(recipe.id);
+      if (!recipe.resultGuId || !String(recipe.resultGuId).trim()) {
+        errors.push(`recipes[${recipe.id}] 缺少 resultGuId`);
+      } else if (!guIds.has(recipe.resultGuId)) {
+        errors.push(`recipes[${recipe.id}] 引用了不存在的 resultGuId: ${recipe.resultGuId}`);
+      }
+      const rankNum = Number(recipe.resultRank);
+      if (!Number.isInteger(rankNum) || rankNum < 1 || rankNum > 9) {
+        errors.push(`recipes[${recipe.id}] resultRank 非法（需为 1..9 整数）: ${recipe.resultRank}`);
+      }
+      if (!recipe.path || !String(recipe.path).trim()) {
+        errors.push(`recipes[${recipe.id}] 缺少 path`);
+      } else if (!PATHS[recipe.path]) {
+        warnings.push(`recipes[${recipe.id}] 使用了未登记流派: ${recipe.path}`);
+      }
+      if (recipe.recipeType && !RECIPE_TYPES[recipe.recipeType]) {
+        errors.push(`recipes[${recipe.id}] 使用了未登记蛊方类型: ${recipe.recipeType}`);
+      }
+      if (!Array.isArray(recipe.mainGu) || recipe.mainGu.length === 0) {
+        errors.push(`recipes[${recipe.id}] 缺少非空 mainGu 数组`);
+      } else {
+        recipe.mainGu.forEach((entry, mIdx) => {
+          if (!entry || !entry.name) {
+            errors.push(`recipes[${recipe.id}].mainGu[${mIdx}] 缺少 name`);
+            return;
+          }
+          if (entry.guId && !guIds.has(entry.guId)) {
+            errors.push(`recipes[${recipe.id}].mainGu[${mIdx}] 引用了不存在的 guId: ${entry.guId}`);
+          }
+        });
+      }
+      if (!Array.isArray(recipe.auxGu)) {
+        errors.push(`recipes[${recipe.id}] 缺少 auxGu 数组`);
+      } else {
+        recipe.auxGu.forEach((entry, aIdx) => {
+          if (!entry || !entry.name) {
+            errors.push(`recipes[${recipe.id}].auxGu[${aIdx}] 缺少 name`);
+            return;
+          }
+          if (entry.guId && !guIds.has(entry.guId)) {
+            errors.push(`recipes[${recipe.id}].auxGu[${aIdx}] 引用了不存在的 guId: ${entry.guId}`);
+          }
+        });
+      }
+      if (!Array.isArray(recipe.materials)) {
+        errors.push(`recipes[${recipe.id}] 缺少 materials 数组`);
+      }
+      if (recipe.chainId && !chainIds.has(recipe.chainId)) {
+        errors.push(`recipes[${recipe.id}] 引用了不存在的 chainId: ${recipe.chainId}`);
+      }
+      (recipe.characterIds || []).forEach((cid) => {
+        if (!charIds.has(cid)) errors.push(`recipes[${recipe.id}] 引用了不存在的 characterId: ${cid}`);
+      });
+      (recipe.eventIds || []).forEach((eid) => {
+        if (!eventIds.has(eid)) errors.push(`recipes[${recipe.id}] 引用了不存在的 eventId: ${eid}`);
+      });
+    });
+
+    // 升炼脉络次轮校验（stages[].guId 与 stages[].recipeId 引用闭环）
+    refinementChains.forEach((chain) => {
+      if (!chain || !chain.id || !Array.isArray(chain.stages)) return;
+      chain.stages.forEach((stage, sIdx) => {
+        if (!stage || !stage.name) {
+          errors.push(`refinementChains[${chain.id}].stages[${sIdx}] 缺少 name`);
+          return;
+        }
+        if (stage.guId && !guIds.has(stage.guId)) {
+          errors.push(`refinementChains[${chain.id}].stages[${sIdx}] 引用了不存在的 guId: ${stage.guId}`);
+        }
+        if (stage.recipeId && !recipeIds.has(stage.recipeId)) {
+          errors.push(`refinementChains[${chain.id}].stages[${sIdx}] 引用了不存在的 recipeId: ${stage.recipeId}`);
+        }
+      });
+    });
+
     return {
       ok: errors.length === 0,
       errors,
@@ -271,7 +488,10 @@
         relationCount: relations.length,
         presetCount: presets.length,
         renzuChapterCount: renzuMeta.length,
-        renzuSectionCount: renzuMeta.reduce((acc, c) => acc + (c.sections ? c.sections.length : 0), 0)
+        renzuSectionCount: renzuMeta.reduce((acc, c) => acc + (c.sections ? c.sections.length : 0), 0),
+        poemCount: poems.length,
+        recipeCount: recipes.length,
+        chainCount: refinementChains.length
       }
     };
   }
@@ -284,6 +504,8 @@
     REGIONS,
     VOLUMES,
     RELATION_TYPES,
+    RECIPE_TYPES,
+    POEM_CATEGORIES,
     getPathMeta,
     getRankMeta,
     getRegionMeta,
@@ -291,6 +513,8 @@
     getCategoryMeta,
     getOriginMeta,
     getRelationMeta,
+    getRecipeTypeMeta,
+    getPoemCategoryMeta,
     validateDataset
   };
 });

@@ -19,7 +19,10 @@ Component({
       this.setData({ flipped: !this.data.flipped });
     },
 
+    noop() {},
+
     onPreviewImage() {
+      if (this.data.flipped) return;
       const { item } = this.properties;
       if (!item || !item.image) return;
       wx.previewImage({

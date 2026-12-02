@@ -192,6 +192,415 @@
   flex-wrap: wrap;
 }
 
+/* 详情页：升炼蛊方与跨转脉络 */
+.dossier-refine-sec {
+  border-color: rgba(232, 189, 86, 0.42);
+}
+
+.refine-sub {
+  margin-top: 16rpx;
+}
+
+.refine-sub:first-of-type {
+  margin-top: 4rpx;
+}
+
+.refine-sub-h {
+  font-size: 22rpx;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #d6b468;
+  margin-bottom: 10rpx;
+  letter-spacing: 1rpx;
+}
+
+.d-recipe-card {
+  padding: 18rpx;
+  margin-bottom: 14rpx;
+  border-radius: 16rpx;
+  background: rgba(15, 13, 10, 0.88);
+  border: 1rpx solid rgba(217, 182, 107, 0.26);
+}
+
+.d-recipe-card:last-child {
+  margin-bottom: 0;
+}
+
+.d-recipe-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12rpx;
+  margin-bottom: 12rpx;
+}
+
+.d-recipe-name {
+  font-size: 26rpx;
+  font-weight: 700;
+  color: #f6e2b4;
+}
+
+.d-recipe-type {
+  font-size: 19rpx;
+  font-weight: 700;
+  padding: 3rpx 12rpx;
+  border-radius: 999rpx;
+  border: 1rpx solid;
+  flex-shrink: 0;
+}
+
+.d-formula-box {
+  padding: 14rpx;
+  border-radius: 12rpx;
+  background: rgba(24, 20, 15, 0.92);
+  border: 1rpx solid rgba(217, 182, 107, 0.22);
+}
+
+.d-formula-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12rpx;
+  margin-bottom: 10rpx;
+}
+
+.d-fk {
+  width: 52rpx;
+  flex-shrink: 0;
+  font-size: 20rpx;
+  font-weight: 700;
+  color: #d6b468;
+  padding-top: 6rpx;
+}
+
+.d-fchips {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8rpx;
+}
+
+.d-gu-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6rpx;
+  padding: 6rpx 12rpx;
+  border-radius: 9rpx;
+  font-size: 21rpx;
+  font-variant-numeric: tabular-nums;
+}
+
+.d-gu-chip.is-linked {
+  color: #e4f3fc;
+  background: rgba(91, 169, 214, 0.18);
+  border: 1rpx solid rgba(130, 194, 232, 0.48);
+}
+
+.d-gu-chip.is-main.is-linked {
+  color: #fbf0d0;
+  background: rgba(232, 189, 86, 0.2);
+  border-color: rgba(246, 220, 149, 0.56);
+}
+
+.d-gu-chip.is-linked:active {
+  transform: scale(0.97);
+  opacity: 0.85;
+}
+
+.d-gu-chip.is-unlinked {
+  color: #c6b9a3;
+  background: rgba(40, 34, 27, 0.78);
+  border: 1rpx dashed rgba(183, 170, 150, 0.36);
+}
+
+.d-jump {
+  font-size: 18rpx;
+  color: #f6dc95;
+}
+
+.d-mat-chip {
+  padding: 5rpx 12rpx;
+  border-radius: 8rpx;
+  font-size: 20rpx;
+  color: #dfd2be;
+  background: rgba(168, 134, 82, 0.14);
+  border: 1rpx solid rgba(196, 160, 102, 0.3);
+}
+
+.d-result-line {
+  margin-top: 6rpx;
+  padding-top: 10rpx;
+  border-top: 1rpx solid rgba(217, 182, 107, 0.2);
+  display: flex;
+  align-items: center;
+  gap: 10rpx;
+}
+
+.d-arrow {
+  color: #f6dc95;
+  font-weight: 700;
+  font-size: 24rpx;
+}
+
+.d-res-rank {
+  font-size: 21rpx;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.d-res-name {
+  font-size: 26rpx;
+  font-weight: 700;
+  color: #f8e8be;
+}
+
+.d-recipe-meta {
+  margin-top: 10rpx;
+  font-size: 22rpx;
+  color: #e2d8c7;
+  line-height: 1.58;
+}
+
+.drm-k {
+  color: #d6b468;
+  font-weight: 600;
+}
+
+.d-recipe-lore {
+  margin-top: 8rpx;
+  font-size: 22rpx;
+  color: #cfc3af;
+  line-height: 1.6;
+}
+
+.used-in-card {
+  padding: 16rpx 18rpx;
+  margin-bottom: 12rpx;
+  border-radius: 14rpx;
+  background: linear-gradient(180deg, rgba(232, 189, 86, 0.14), rgba(24, 20, 15, 0.94));
+  border: 1rpx solid rgba(232, 189, 86, 0.4);
+  transition: transform 0.14s ease, opacity 0.14s ease;
+}
+
+.used-in-card:last-child {
+  margin-bottom: 0;
+}
+
+.used-in-card:active {
+  transform: translateY(2rpx) scale(0.99);
+  opacity: 0.86;
+}
+
+.used-in-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10rpx;
+}
+
+.used-in-target {
+  display: flex;
+  align-items: center;
+  gap: 8rpx;
+}
+
+.used-in-rank {
+  font-size: 21rpx;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.used-in-name {
+  font-size: 27rpx;
+  font-weight: 700;
+  color: #f8e8be;
+}
+
+.used-in-sub {
+  margin-top: 6rpx;
+  font-size: 22rpx;
+  color: #cfc3af;
+}
+
+.d-chain-card {
+  padding: 16rpx;
+  margin-bottom: 12rpx;
+  border-radius: 14rpx;
+  background: rgba(15, 13, 10, 0.86);
+  border: 1rpx solid rgba(217, 182, 107, 0.26);
+}
+
+.d-chain-card:last-child {
+  margin-bottom: 0;
+}
+
+.d-chain-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12rpx;
+}
+
+.d-chain-name {
+  font-size: 25rpx;
+  font-weight: 700;
+  color: #f6e2b4;
+}
+
+.d-chain-span {
+  font-size: 20rpx;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: #f6dc95;
+  padding: 2rpx 12rpx;
+  border-radius: 999rpx;
+  background: rgba(232, 189, 86, 0.16);
+  border: 1rpx solid rgba(232, 189, 86, 0.38);
+  flex-shrink: 0;
+}
+
+.d-chain-summary {
+  margin-top: 8rpx;
+  font-size: 22rpx;
+  color: #cfc3af;
+  line-height: 1.56;
+}
+
+.d-chain-stages {
+  margin-top: 12rpx;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8rpx 6rpx;
+}
+
+.d-stage-node {
+  display: inline-flex;
+  align-items: center;
+  gap: 6rpx;
+  padding: 7rpx 12rpx;
+  border-radius: 10rpx;
+  font-size: 21rpx;
+  font-variant-numeric: tabular-nums;
+  color: #ebe2d2;
+  background: rgba(30, 25, 19, 0.94);
+  border: 1rpx solid rgba(217, 182, 107, 0.36);
+}
+
+.d-stage-node:active {
+  transform: scale(0.97);
+  opacity: 0.86;
+}
+
+.d-stage-node.is-current {
+  border-color: #f6dc95;
+  background: rgba(232, 189, 86, 0.22);
+  color: #fff2cc;
+  font-weight: 700;
+}
+
+.d-stage-rank {
+  font-size: 19rpx;
+  font-weight: 700;
+}
+
+.d-stage-arrow {
+  font-size: 20rpx;
+  font-weight: 700;
+  color: #d6b468;
+}
+
+/* 详情页：关联原著诗词 */
+.dossier-poems-sec {
+  border-color: rgba(232, 189, 86, 0.38);
+}
+
+.d-poem-card {
+  padding: 18rpx;
+  margin-bottom: 16rpx;
+  border-radius: 16rpx;
+  background: rgba(15, 13, 10, 0.88);
+  border: 1rpx solid rgba(217, 182, 107, 0.26);
+}
+
+.d-poem-card:last-child {
+  margin-bottom: 0;
+}
+
+.d-poem-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10rpx;
+  flex-wrap: wrap;
+}
+
+.d-poem-cat {
+  font-size: 19rpx;
+  font-weight: 700;
+  padding: 3rpx 12rpx;
+  border-radius: 999rpx;
+  border: 1rpx solid;
+  flex-shrink: 0;
+}
+
+.d-poem-chap {
+  font-size: 20rpx;
+  font-variant-numeric: tabular-nums;
+  color: #bfb29c;
+  flex: 1;
+  text-align: right;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.d-poem-head {
+  margin-top: 10rpx;
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12rpx;
+  flex-wrap: wrap;
+}
+
+.d-poem-title {
+  font-size: 28rpx;
+  font-weight: 700;
+  color: #f7df9d;
+}
+
+.d-poem-author {
+  font-size: 21rpx;
+  color: #d6b468;
+}
+
+.d-poem-verses {
+  margin-top: 12rpx;
+  padding: 16rpx 18rpx 16rpx 22rpx;
+  border-left: 4rpx solid #e8bd56;
+  border-radius: 0 12rpx 12rpx 0;
+  background: linear-gradient(90deg, rgba(232, 189, 86, 0.1), rgba(14, 12, 9, 0.4));
+}
+
+.d-poem-line {
+  font-size: 26rpx;
+  color: #f8eed6;
+  line-height: 1.82;
+  letter-spacing: 1.5rpx;
+}
+
+.d-poem-note {
+  margin-top: 12rpx;
+  font-size: 23rpx;
+  color: #d6cbb8;
+  line-height: 1.62;
+}
+
+.d-poem-links {
+  margin-top: 12rpx;
+}
+
+/* 宿命羁绊与人祖典故 */
 .rel-card {
   padding: 18rpx 20rpx;
   margin-bottom: 14rpx;

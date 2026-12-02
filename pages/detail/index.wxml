@@ -57,6 +57,160 @@
       <view class="sec-p">{{detail.recipe || detail.refinement}}</view>
     </view>
 
+    <!-- 升炼蛊方与跨转脉络（点击蛊虫可连跳） -->
+    <view class="dossier-section dossier-refine-sec" wx:if="{{hasRefinement}}">
+      <view class="sec-h">升炼蛊方与跨转脉络（点击蛊虫可连跳）</view>
+
+      <!-- 合炼此蛊的蛊方 -->
+      <view class="refine-sub" wx:if="{{detail.refinementInfo.craftedBy.length}}">
+        <view class="refine-sub-h">合炼此蛊之方（{{detail.refinementInfo.craftedBy.length}}）</view>
+        <view
+          class="d-recipe-card"
+          wx:for="{{detail.refinementInfo.craftedBy}}"
+          wx:for-item="rec"
+          wx:key="id"
+        >
+          <view class="d-recipe-head">
+            <text class="d-recipe-name">{{rec.name}}</text>
+            <text
+              class="d-recipe-type"
+              style="color: {{rec.recipeTypeColor}}; background: {{rec.recipeTypeBg}}; border-color: {{rec.recipeTypeBorder}};"
+            >{{rec.recipeTypeName}}</text>
+          </view>
+
+          <view class="d-formula-box">
+            <view class="d-formula-row">
+              <text class="d-fk">主蛊</text>
+              <view class="d-fchips">
+                <view
+                  wx:for="{{rec.mainGu}}"
+                  wx:for-item="mg"
+                  wx:key="name"
+                  class="d-gu-chip is-main {{mg.guId ? 'is-linked' : 'is-unlinked'}}"
+                  data-type="gu"
+                  data-id="{{mg.guId}}"
+                  data-name="{{mg.name}}"
+                  bindtap="onJumpEntity"
+                >
+                  <text style="color: {{mg.rankColor}};">{{mg.rankLabel}}</text>
+                  <text>{{mg.name}}</text>
+                  <text wx:if="{{mg.count > 1}}">×{{mg.count}}</text>
+                  <text wx:if="{{mg.guId && mg.guId !== detail.id}}" class="d-jump">↗</text>
+                </view>
+              </view>
+            </view>
+
+            <view class="d-formula-row" wx:if="{{rec.auxGu && rec.auxGu.length}}">
+              <text class="d-fk">辅蛊</text>
+              <view class="d-fchips">
+                <view
+                  wx:for="{{rec.auxGu}}"
+                  wx:for-item="ag"
+                  wx:key="name"
+                  class="d-gu-chip {{ag.guId ? 'is-linked' : 'is-unlinked'}}"
+                  data-type="gu"
+                  data-id="{{ag.guId}}"
+                  data-name="{{ag.name}}"
+                  bindtap="onJumpEntity"
+                >
+                  <text style="color: {{ag.rankColor}};">{{ag.rankLabel}}</text>
+                  <text>{{ag.name}}</text>
+                  <text wx:if="{{ag.count > 1}}">×{{ag.count}}</text>
+                  <text wx:if="{{ag.guId && ag.guId !== detail.id}}" class="d-jump">↗</text>
+                </view>
+              </view>
+            </view>
+
+            <view class="d-formula-row" wx:if="{{rec.materials && rec.materials.length}}">
+              <text class="d-fk">炼材</text>
+              <view class="d-fchips">
+                <text
+                  wx:for="{{rec.materials}}"
+                  wx:for-item="mat"
+                  wx:key="*this"
+                  class="d-mat-chip"
+                >{{mat}}</text>
+              </view>
+            </view>
+
+            <view class="d-result-line">
+              <text class="d-arrow">⟹</text>
+              <text class="d-res-rank" style="color: {{rec.resultRankColor}};">{{rec.resultRankLabel}}</text>
+              <text class="d-res-name">{{rec.resultName}}</text>
+            </view>
+          </view>
+
+          <view class="d-recipe-meta" wx:if="{{rec.method}}">
+            <text class="drm-k">炼法：</text><text>{{rec.method}}</text>
+          </view>
+          <view class="d-recipe-meta" wx:if="{{rec.difficulty}}">
+            <text class="drm-k">难度：</text><text>{{rec.difficulty}}</text>
+          </view>
+          <view class="d-recipe-lore" wx:if="{{rec.loreNote}}">{{rec.loreNote}}</view>
+        </view>
+      </view>
+
+      <!-- 作为材料可升炼的目标蛊虫 -->
+      <view class="refine-sub" wx:if="{{detail.refinementInfo.usedIn.length}}">
+        <view class="refine-sub-h">以此蛊为材 · 可升炼目标（{{detail.refinementInfo.usedIn.length}}）</view>
+        <view
+          class="used-in-card"
+          wx:for="{{detail.refinementInfo.usedIn}}"
+          wx:for-item="uRec"
+          wx:key="id"
+          data-type="gu"
+          data-id="{{uRec.resultGuId}}"
+          data-name="{{uRec.resultName}}"
+          bindtap="onJumpEntity"
+        >
+          <view class="used-in-top">
+            <view class="used-in-target">
+              <text class="d-arrow">⟹</text>
+              <text class="used-in-rank" style="color: {{uRec.resultRankColor}};">{{uRec.resultRankLabel}}</text>
+              <text class="used-in-name">{{uRec.resultName}}</text>
+            </view>
+            <text
+              class="d-recipe-type"
+              style="color: {{uRec.recipeTypeColor}}; background: {{uRec.recipeTypeBg}}; border-color: {{uRec.recipeTypeBorder}};"
+            >{{uRec.recipeTypeName}}</text>
+          </view>
+          <view class="used-in-sub">{{uRec.name}}</view>
+        </view>
+      </view>
+
+      <!-- 所属跨转升炼脉络 -->
+      <view class="refine-sub" wx:if="{{detail.refinementInfo.chains.length}}">
+        <view class="refine-sub-h">所属跨转升炼脉络</view>
+        <view
+          class="d-chain-card"
+          wx:for="{{detail.refinementInfo.chains}}"
+          wx:for-item="chain"
+          wx:key="id"
+        >
+          <view class="d-chain-head">
+            <text class="d-chain-name">{{chain.name}}</text>
+            <text class="d-chain-span">{{chain.minRankLabel}}→{{chain.maxRankLabel}}</text>
+          </view>
+          <view class="d-chain-summary">{{chain.summary}}</view>
+          <view class="d-chain-stages">
+            <block wx:for="{{chain.stages}}" wx:for-item="st" wx:for-index="sIdx" wx:key="recipeId">
+              <view
+                class="d-stage-node {{st.guId === detail.id ? 'is-current' : ''}}"
+                data-type="gu"
+                data-id="{{st.guId}}"
+                data-name="{{st.name}}"
+                bindtap="onJumpEntity"
+              >
+                <text class="d-stage-rank" style="color: {{st.rankColor}};">{{st.rankLabel}}</text>
+                <text>{{st.name}}</text>
+              </view>
+              <text wx:if="{{sIdx < chain.stages.length - 1}}" class="d-stage-arrow">→</text>
+            </block>
+          </view>
+        </view>
+      </view>
+    </view>
+
     <view class="dossier-section">
       <view class="sec-h">历史渊源与典故</view>
       <view class="sec-p">{{detail.refinement}}</view>
@@ -208,4 +362,61 @@
       </view>
     </view>
   </block>
+
+  <!-- 关联原著诗词（蛊虫 / 人物 / 纪事共用） -->
+  <view class="dossier-section dossier-poems-sec" wx:if="{{detail.poems && detail.poems.length}}">
+    <view class="sec-h">关联原著诗词（{{detail.poems.length}}首）</view>
+    <view class="d-poem-card" wx:for="{{detail.poems}}" wx:for-item="pm" wx:key="id">
+      <view class="d-poem-top">
+        <text class="d-poem-cat" style="color: {{pm.categoryColor}}; border-color: {{pm.categoryColor}};">{{pm.categoryName}}</text>
+        <text class="d-poem-chap">{{pm.chapterHint || pm.volumeName}}</text>
+      </view>
+      <view class="d-poem-head">
+        <text class="d-poem-title">《{{pm.title}}》</text>
+        <text class="d-poem-author">吟诵 · {{pm.author}}</text>
+      </view>
+      <view class="d-poem-verses">
+        <view
+          class="d-poem-line"
+          wx:for="{{pm.lines}}"
+          wx:for-item="line"
+          wx:for-index="lIdx"
+          wx:key="lIdx"
+        >{{line}}</view>
+      </view>
+      <view class="d-poem-note" wx:if="{{pm.commentary}}">{{pm.commentary}}</view>
+      <view class="chip-grid d-poem-links">
+        <view
+          wx:for="{{pm.characters}}"
+          wx:for-item="ch"
+          wx:key="id"
+          wx:if="{{!(entityType === 'character' && ch.id === detail.id)}}"
+          class="link-chip char-chip"
+          data-type="character"
+          data-id="{{ch.id}}"
+          bindtap="onJumpEntity"
+        >{{ch.name}}</view>
+        <view
+          wx:for="{{pm.guList}}"
+          wx:for-item="g"
+          wx:key="id"
+          wx:if="{{!(entityType === 'gu' && g.id === detail.id)}}"
+          class="link-chip gu-chip"
+          data-type="gu"
+          data-id="{{g.id}}"
+          bindtap="onJumpEntity"
+        >{{g.name}}</view>
+        <view
+          wx:for="{{pm.events}}"
+          wx:for-item="ev"
+          wx:key="id"
+          wx:if="{{!(entityType === 'event' && ev.id === detail.id)}}"
+          class="link-chip event-chip"
+          data-type="event"
+          data-id="{{ev.id}}"
+          bindtap="onJumpEntity"
+        >{{ev.title}}</view>
+      </view>
+    </view>
+  </view>
 </view>

@@ -1,52 +1,212 @@
 <view class="page-shell">
   <view class="codex-hero">
     <view class="hero-top">
-      <text class="hero-title">编年纪事</text>
-      <text class="hero-count">大事 {{events.length}} / {{totalCount}}</text>
+      <text class="hero-title">{{activeMode === 'events' ? '编年纪事' : '原著诗词'}}</text>
+      <text class="hero-count" wx:if="{{activeMode === 'events'}}">大事 {{events.length}} / {{totalCount}}</text>
+      <text class="hero-count" wx:else>诗词 {{poems.length}} / {{totalPoemCount}}</text>
     </view>
-    <view class="hero-sub">贯通远古十尊至第六卷魔尊永生 · 点击事件中人物与蛊虫徽章即刻看卡</view>
-  </view>
-
-  <view class="search-wrap">
-    <text class="search-icon">⌕</text>
-    <input class="search-input" value="{{keyword}}" placeholder="搜索大事件、关联人物或登场蛊虫…" placeholder-class="search-placeholder" bindinput="onSearchInput" />
-    <text wx:if="{{keyword}}" class="search-clear" bindtap="onClearSearch">清空</text>
-  </view>
-
-  <scroll-view scroll-x class="filter-scroll" enable-flex>
-    <view
-      wx:for="{{volumes}}"
-      wx:key="id"
-      class="filter-pill {{activeVolume === item.id ? 'active' : ''}}"
-      data-id="{{item.id}}"
-      bindtap="onSelectVolume"
-    >
-      {{item.short}}
+    <view class="hero-sub" wx:if="{{activeMode === 'events'}}">
+      贯通远古十尊至第六卷魔尊永生 · 点击事件中人物与蛊虫徽章即刻看卡
     </view>
-  </scroll-view>
+    <view class="hero-sub" wx:else>
+      方源心志 · 尊者豪杰 · 音道名歌 · 蛊界箴谣 · 点击关联标签直启卷宗
+    </view>
 
-  <view class="timeline" wx:if="{{events.length}}">
-    <view class="timeline-item" wx:for="{{events}}" wx:key="id">
-      <view class="timeline-rail">
-        <view class="timeline-dot impact-{{item.impactLevel}}"></view>
-        <view class="timeline-line"></view>
+    <!-- 顶部分段切换条 -->
+    <view class="mode-segment">
+      <view
+        class="segment-tab {{activeMode === 'events' ? 'is-active' : ''}}"
+        data-mode="events"
+        bindtap="onSwitchMode"
+      >
+        编年纪事
       </view>
+      <view
+        class="segment-tab {{activeMode === 'poems' ? 'is-active' : ''}}"
+        data-mode="poems"
+        bindtap="onSwitchMode"
+      >
+        原著诗词 ({{totalPoemCount}})
+      </view>
+    </view>
+  </view>
 
-      <view class="event-card">
-        <view class="event-meta">
-          <text class="event-vol">{{item.volumeShort}} · {{item.chapterRange}}</text>
-          <text class="event-impact">{{item.impactLevel}}</text>
+  <!-- 模式一：编年纪事 -->
+  <block wx:if="{{activeMode === 'events'}}">
+    <view class="search-wrap">
+      <text class="search-icon">⌕</text>
+      <input
+        class="search-input"
+        value="{{keyword}}"
+        placeholder="搜索大事件、关联人物或登场蛊虫…"
+        placeholder-class="search-placeholder"
+        bindinput="onSearchInput"
+      />
+      <text wx:if="{{keyword}}" class="search-clear" bindtap="onClearSearch">清空</text>
+    </view>
+
+    <scroll-view scroll-x class="filter-scroll" enable-flex>
+      <view
+        wx:for="{{volumes}}"
+        wx:key="id"
+        class="filter-pill {{activeVolume === item.id ? 'active' : ''}}"
+        data-id="{{item.id}}"
+        bindtap="onSelectVolume"
+      >
+        {{item.short}}
+      </view>
+    </scroll-view>
+
+    <view class="timeline" wx:if="{{events.length}}">
+      <view class="timeline-item" wx:for="{{events}}" wx:key="id">
+        <view class="timeline-rail">
+          <view class="timeline-dot impact-{{item.impactLevel}}"></view>
+          <view class="timeline-line"></view>
         </view>
 
-        <view class="event-title" data-id="{{item.id}}" bindtap="onOpenEventDetail">
-          {{item.title}}
+        <view class="event-card">
+          <view class="event-meta">
+            <text class="event-vol">{{item.volumeShort}} · {{item.chapterRange}}</text>
+            <text class="event-impact">{{item.impactLevel}}</text>
+          </view>
+
+          <view class="event-title" data-id="{{item.id}}" bindtap="onOpenEventDetail">
+            {{item.title}}
+          </view>
+
+          <view class="event-quote" wx:if="{{item.quote}}">「{{item.quote}}」</view>
+          <view class="event-summary">{{item.summary}}</view>
+
+          <view class="event-group" wx:if="{{item.characters.length}}">
+            <view class="group-label">关键人物</view>
+            <view class="chip-wrap">
+              <view
+                wx:for="{{item.characters}}"
+                wx:for-item="ch"
+                wx:key="id"
+                class="link-chip char-chip"
+                data-type="character"
+                data-id="{{ch.id}}"
+                bindtap="onTapEntity"
+              >
+                {{ch.name}}
+              </view>
+            </view>
+          </view>
+
+          <view class="event-group" wx:if="{{item.guList.length}}">
+            <view class="group-label">登场蛊虫 / 仙蛊屋</view>
+            <view class="chip-wrap">
+              <view
+                wx:for="{{item.guList}}"
+                wx:for-item="g"
+                wx:key="id"
+                class="link-chip gu-chip"
+                data-type="gu"
+                data-id="{{g.id}}"
+                bindtap="onTapEntity"
+              >
+                {{g.name}}
+              </view>
+            </view>
+          </view>
+
+          <view class="event-foot" data-id="{{item.id}}" bindtap="onOpenEventDetail">
+            <text>查看破局转折与深远影响 →</text>
+          </view>
+        </view>
+      </view>
+    </view>
+    <view class="empty-state" wx:else>未检索到相关纪事。</view>
+  </block>
+
+  <!-- 模式二：原著诗词 -->
+  <block wx:else>
+    <view class="search-wrap">
+      <text class="search-icon">⌕</text>
+      <input
+        class="search-input"
+        value="{{poemKeyword}}"
+        placeholder="搜索诗题、原著诗句、吟诵者、人物或蛊虫…"
+        placeholder-class="search-placeholder"
+        bindinput="onPoemSearchInput"
+      />
+      <text wx:if="{{poemKeyword}}" class="search-clear" bindtap="onClearPoemSearch">清空</text>
+    </view>
+
+    <!-- 4 类分类筛选胶囊 -->
+    <scroll-view scroll-x class="filter-scroll" enable-flex>
+      <view
+        wx:for="{{poemCategories}}"
+        wx:key="id"
+        class="filter-pill {{activePoemCategory === item.id ? 'active' : ''}}"
+        data-id="{{item.id}}"
+        bindtap="onSelectPoemCategory"
+      >
+        <view wx:if="{{item.id !== 'all'}}" class="pill-dot poem-dot" style="background: {{item.color}};"></view>
+        <text>{{item.name}}</text>
+        <text class="pill-count">{{item.count}}</text>
+      </view>
+    </scroll-view>
+
+    <view class="poem-cat-banner" wx:if="{{activePoemCategoryDesc}}">
+      <text class="cat-banner-mark">❖</text>
+      <text>{{activePoemCategoryDesc}}</text>
+    </view>
+
+    <view class="poem-list" wx:if="{{poems.length}}">
+      <view class="poem-card" wx:for="{{poems}}" wx:key="id">
+        <view class="poem-top">
+          <text
+            class="poem-cat-tag"
+            style="color: {{item.categoryColor}}; border-color: {{item.categoryColor}};"
+          >{{item.categoryName}}</text>
+          <text class="poem-chapter">{{item.chapterHint || item.volumeName}}</text>
         </view>
 
-        <view class="event-quote" wx:if="{{item.quote}}">「{{item.quote}}」</view>
-        <view class="event-summary">{{item.summary}}</view>
+        <view class="poem-header">
+          <view class="poem-title">《{{item.title}}》</view>
+          <view class="poem-author">吟诵 · {{item.author}}</view>
+        </view>
 
-        <view class="event-group" wx:if="{{item.characters.length}}">
-          <view class="group-label">关键人物</view>
+        <!-- 古籍原著诗句区 -->
+        <view class="poem-verses">
+          <view class="verse-corner verse-tl"></view>
+          <view class="verse-corner verse-br"></view>
+          <view
+            class="poem-line"
+            wx:for="{{item.lines}}"
+            wx:for-item="line"
+            wx:for-index="lIdx"
+            wx:key="lIdx"
+          >{{line}}</view>
+        </view>
+
+        <view class="poem-block" wx:if="{{item.context}}">
+          <view class="poem-block-label">卷目语境</view>
+          <view class="poem-block-text">{{item.context}}</view>
+        </view>
+
+        <view class="poem-block poem-commentary" wx:if="{{item.commentary}}">
+          <view class="poem-block-label">典籍赏析</view>
+          <view class="poem-block-text">{{item.commentary}}</view>
+        </view>
+
+        <view class="poem-tags" wx:if="{{item.tags && item.tags.length}}">
+          <text
+            class="poem-tag"
+            wx:for="{{item.tags}}"
+            wx:for-item="t"
+            wx:key="*this"
+          ># {{t}}</text>
+        </view>
+
+        <!-- 可点击跳转的人物 / 蛊虫 / 大事件标签 -->
+        <view
+          class="poem-entities"
+          wx:if="{{(item.characters && item.characters.length) || (item.guList && item.guList.length) || (item.events && item.events.length)}}"
+        >
+          <view class="group-label">典籍联动（点击直启卷宗）</view>
           <view class="chip-wrap">
             <view
               wx:for="{{item.characters}}"
@@ -56,15 +216,7 @@
               data-type="character"
               data-id="{{ch.id}}"
               bindtap="onTapEntity"
-            >
-              {{ch.name}}
-            </view>
-          </view>
-        </view>
-
-        <view class="event-group" wx:if="{{item.guList.length}}">
-          <view class="group-label">登场蛊虫 / 仙蛊屋</view>
-          <view class="chip-wrap">
+            >{{ch.name}}</view>
             <view
               wx:for="{{item.guList}}"
               wx:for-item="g"
@@ -73,19 +225,31 @@
               data-type="gu"
               data-id="{{g.id}}"
               bindtap="onTapEntity"
-            >
-              {{g.name}}
-            </view>
+            >{{g.name}}</view>
+            <view
+              wx:for="{{item.events}}"
+              wx:for-item="ev"
+              wx:key="id"
+              class="link-chip event-chip"
+              data-type="event"
+              data-id="{{ev.id}}"
+              bindtap="onTapEntity"
+            >{{ev.title}}</view>
           </view>
-        </view>
-
-        <view class="event-foot" data-id="{{item.id}}" bindtap="onOpenEventDetail">
-          <text>查看破局转折与深远影响 →</text>
         </view>
       </view>
     </view>
-  </view>
-  <view class="empty-state" wx:else>未检索到相关纪事。</view>
 
-  <entity-sheet visible="{{sheetVisible}}" entity="{{sheetEntity}}" bind:close="onCloseSheet" />
+    <view class="empty-state" wx:else>
+      <view>未检索到符合条件的原著诗词。</view>
+      <view class="empty-reset-btn" bindtap="onResetPoemFilters">查看全部诗词</view>
+    </view>
+  </block>
+
+  <entity-sheet
+    visible="{{sheetVisible}}"
+    entity="{{sheetEntity}}"
+    bind:close="onCloseSheet"
+    bind:select="onSelectSheetEntity"
+  />
 </view>

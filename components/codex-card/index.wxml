@@ -108,7 +108,7 @@
         </view>
       </block>
 
-      <view class="back-actions">
+      <view class="back-actions" catchtap="noop">
         <view class="action-primary" catchtap="onOpenDetail">展开卷宗</view>
         <view class="action-ghost" wx:if="{{mode === 'character'}}" catchtap="onJumpGraph">星图定位</view>
       </view>

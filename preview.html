@@ -4,6 +4,14 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#0b0a08" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="万蛊图录" />
+  <link rel="manifest" href="./web/manifest.webmanifest" />
+  <link rel="icon" type="image/svg+xml" href="./web/icons/icon.svg" />
+  <link rel="icon" type="image/png" sizes="32x32" href="./web/icons/favicon-32.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./web/icons/apple-touch-icon.png" />
   <title>蛊界典籍 · 万蛊图录（微信小程序同源预览）</title>
   <link rel="stylesheet" href="./web/preview.css" />
 </head>
@@ -20,9 +28,12 @@
     <div class="topbar-actions">
       <div class="global-search-box">
         <span class="icon" aria-hidden="true">⌕</span>
-        <input id="globalSearchInput" type="text" placeholder="全典检索：蛊虫 / 人物 / 大事件…" aria-label="全典检索" />
+        <input id="globalSearchInput" type="text" placeholder="全典检索：蛊虫 / 蛊方 / 人物 / 诗词 / 纪事…" aria-label="全典检索" />
         <button id="globalSearchClear" class="clear-btn hidden" type="button" aria-label="清空搜索">✕</button>
       </div>
+      <button id="pwaInstallBtn" class="gold-btn pwa-install-btn hidden" type="button" title="将万蛊图录安装为桌面应用">
+        安装应用
+      </button>
       <button id="viewportToggleBtn" class="mode-btn" type="button" title="切换桌面宽屏 / 手机小程序视窗">
         切换手机视窗
       </button>
@@ -31,7 +42,7 @@
 
   <main class="stage-root" id="stageRoot">
     <div class="app-frame" id="appFrame">
-      <!-- 五大核心模块导航 -->
+      <!-- 六大核心模块导航 -->
       <nav class="codex-nav" id="mainNav" role="tablist" aria-label="典籍主模块导航">
         <button class="nav-tab active" data-tab="gu" type="button" role="tab" aria-selected="true">
           <span class="tab-glyph" aria-hidden="true">蛊</span>
@@ -53,6 +64,10 @@
           <span class="tab-glyph" aria-hidden="true">祖</span>
           <span class="tab-label">人祖传</span>
         </button>
+        <button class="nav-tab" data-tab="poems" type="button" role="tab" aria-selected="false">
+          <span class="tab-glyph" aria-hidden="true">诗</span>
+          <span class="tab-label">原著诗词</span>
+        </button>
       </nav>
 
       <!-- 主内容视图容器 -->
@@ -61,6 +76,7 @@
       <section class="tab-panel" id="panel-event" role="tabpanel"></section>
       <section class="tab-panel panel-graph" id="panel-graph" role="tabpanel"></section>
       <section class="tab-panel" id="panel-renzu" role="tabpanel"></section>
+      <section class="tab-panel" id="panel-poems" role="tabpanel"></section>
     </div>
   </main>
 
@@ -106,6 +122,8 @@
   <script src="./data/events.js"></script>
   <script src="./data/relations.js"></script>
   <script src="./data/renzu-meta.js"></script>
+  <script src="./data/poems.js"></script>
+  <script src="./data/recipes.js"></script>
   <!-- 内置《人祖传》典藏全本 38 篇（与微信小程序 renzu 分包共用单一数据源） -->
   <script src="./subpackages/renzu/data/renzu-full.js"></script>
   <script src="./web/preview-app.js"></script>

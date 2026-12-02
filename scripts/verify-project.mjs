@@ -49,17 +49,58 @@ function main() {
   const eventData = tryRequire('data/events.js');
   const relData = tryRequire('data/relations.js');
   const renzuMeta = tryRequire('data/renzu-meta.js');
+  const poemData = tryRequire('data/poems.js');
+  const recipeData = tryRequire('data/recipes.js');
 
   if (guData && charData && eventData && relData) {
     const guList = guData.GU_LIST || guData;
+    const poemList = poemData ? (poemData.POEM_LIST || []) : [];
+    const poemCategories = poemData ? (poemData.POEM_CATEGORIES || []) : [];
+    const recipeList = recipeData ? (recipeData.RECIPE_LIST || []) : [];
+    const refinementChains = recipeData ? (recipeData.REFINEMENT_CHAINS || []) : [];
+
+    if (!poemData) {
+      errors.push('缺失原著诗词数据包: data/poems.js');
+    }
+    if (!recipeData) {
+      errors.push('缺失升炼蛊方数据包: data/recipes.js');
+    }
+
     const report = Schema.validateDataset({
       gu: guList,
       characters: charData.CHARACTER_LIST || charData,
       events: eventData.EVENT_LIST || eventData,
       relations: relData.RELATION_LIST || [],
       presets: relData.GRAPH_PRESETS || [],
-      renzuMeta: renzuMeta ? (renzuMeta.RENZU_CHAPTERS || renzuMeta) : []
+      renzuMeta: renzuMeta ? (renzuMeta.RENZU_CHAPTERS || renzuMeta) : [],
+      poems: poemList,
+      poemCategories,
+      recipes: recipeList,
+      refinementChains
     });
+
+    // 专项断言：虚荣蛊、1~9转全覆盖升炼蛊方、诗词数量 >= 15
+    const vanityGu = guList.find((item) => item && item.id === 'vanity-gu');
+    if (!vanityGu || vanityGu.name !== '虚荣蛊') {
+      errors.push('缺失必需蛊虫词条: 虚荣蛊 (vanity-gu)');
+    }
+
+    const rankCounts = {};
+    for (let r = 1; r <= 9; r++) rankCounts[r] = 0;
+    for (const rec of recipeList) {
+      const r = Number(rec && rec.resultRank);
+      if (r >= 1 && r <= 9) rankCounts[r]++;
+    }
+    for (let r = 1; r <= 9; r++) {
+      if (rankCounts[r] < 1) {
+        errors.push(`升炼蛊方缺少 ${r} 转条目（要求 1~9 转每转至少 1 条）`);
+      }
+    }
+
+    if (poemList.length < 15) {
+      errors.push(`原著诗词数量不足：当前 ${poemList.length} 首，要求 >= 15 首`);
+    }
+
     let realImageCount = 0;
     for (const item of guList) {
       const img = typeof item.image === 'string' ? item.image.trim() : '';
@@ -74,9 +115,13 @@ function main() {
         errors.push(`gu[${item.id}] 引用的实图文件为空: ${img}`);
       }
     }
+    const rankSummary = Object.keys(rankCounts)
+      .map((r) => `${r}转:${rankCounts[r]}`)
+      .join(' ');
     console.log(
-      `[数据统计] 蛊虫 ${report.stats.guCount}（实图 ${realImageCount}） | 人物 ${report.stats.characterCount} | 事件 ${report.stats.eventCount} | 关系 ${report.stats.relationCount} | 图谱预设 ${report.stats.presetCount} | 人祖传 ${report.stats.renzuChapterCount}章/${report.stats.renzuSectionCount}节`
+      `[数据统计] 蛊虫 ${report.stats.guCount}（实图 ${realImageCount}） | 人物 ${report.stats.characterCount} | 事件 ${report.stats.eventCount} | 关系 ${report.stats.relationCount} | 图谱预设 ${report.stats.presetCount} | 人祖传 ${report.stats.renzuChapterCount}章/${report.stats.renzuSectionCount}节 | 诗词 ${report.stats.poemCount} 首 | 蛊方 ${report.stats.recipeCount} 条 | 升炼脉络 ${report.stats.chainCount} 条`
     );
+    console.log(`[升炼转阶] ${rankSummary}`);
     report.warnings.forEach((w) => warnings.push(w));
     report.errors.forEach((e) => errors.push(e));
   } else {

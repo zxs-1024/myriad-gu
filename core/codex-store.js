@@ -28,6 +28,37 @@
     return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   }
 
+  function compareRecipes(a, b, sortOrder) {
+    const dir = sortOrder === 'desc' ? -1 : 1;
+    const rankDiff = (Number(a.resultRank) - Number(b.resultRank)) * dir;
+    if (rankDiff !== 0) return rankDiff;
+    const nameDiff = String(a.name || '').localeCompare(String(b.name || ''), 'zh-Hans-CN');
+    if (nameDiff !== 0) return nameDiff;
+    return String(a.id || '').localeCompare(String(b.id || ''));
+  }
+
+  function buildGuMeta(guObj) {
+    if (!guObj) return null;
+    return {
+      id: guObj.id,
+      name: guObj.name,
+      rank: Number(guObj.rank) || 0,
+      rankLabel: guObj.rankLabel,
+      rankTier: guObj.rankTier,
+      rankColor: guObj.rankColor,
+      rankBorder: guObj.rankBorder,
+      path: guObj.path,
+      pathName: guObj.pathName,
+      pathShort: guObj.pathShort,
+      pathColor: guObj.pathColor,
+      category: guObj.category,
+      categoryName: guObj.categoryName,
+      image: guObj.image,
+      hasRealImage: guObj.hasRealImage,
+      sigilUri: guObj.sigilUri
+    };
+  }
+
   class CodexStore {
     constructor(dataset) {
       this.raw = dataset || {};
@@ -38,12 +69,26 @@
       this.presets = [];
       this.renzuMeta = [];
       this.renzuFull = null;
+      this.poemCategories = [];
+      this.poemList = [];
+      this.chainList = [];
+      this.recipeList = [];
 
       this.guById = new Map();
       this.charById = new Map();
       this.eventById = new Map();
       this.relationById = new Map();
       this.renzuSectionById = new Map();
+      this.poemCategoryById = new Map();
+      this.poemById = new Map();
+      this.poemsByGuId = new Map();
+      this.poemsByCharId = new Map();
+      this.poemsByEventId = new Map();
+      this.chainById = new Map();
+      this.recipeById = new Map();
+      this.recipesCraftedByGuId = new Map();
+      this.recipesUsedInGuId = new Map();
+      this.chainsByGuId = new Map();
 
       this._entityTerms = [];
       this._entityRegex = null;
@@ -58,6 +103,9 @@
       const rawRelations = Array.isArray(this.raw.relations) ? this.raw.relations : [];
       const rawPresets = Array.isArray(this.raw.presets) ? this.raw.presets : [];
       const rawRenzuMeta = Array.isArray(this.raw.renzuMeta) ? this.raw.renzuMeta : [];
+      const rawPoems = Array.isArray(this.raw.poems) ? this.raw.poems : [];
+      const rawRecipes = Array.isArray(this.raw.recipes) ? this.raw.recipes : [];
+      const rawChains = Array.isArray(this.raw.refinementChains) ? this.raw.refinementChains : [];
 
       this.renzuFull = this.raw.renzuFull || null;
 
@@ -241,6 +289,209 @@
         });
       });
 
+      // 7. 预处理原著诗词并构建实体反向关联
+      const rawPoemCats = Array.isArray(this.raw.poemCategories) && this.raw.poemCategories.length > 0
+        ? this.raw.poemCategories
+        : (this.raw.poemCategories && typeof this.raw.poemCategories === 'object' && Object.keys(this.raw.poemCategories).length > 0
+          ? Object.values(this.raw.poemCategories)
+          : (Schema.POEM_CATEGORIES ? Object.values(Schema.POEM_CATEGORIES) : []));
+
+      this.poemCategories = rawPoemCats.map((cat) => {
+        const cloned = Object.assign({ desc: '' }, cat, { count: 0 });
+        this.poemCategoryById.set(cloned.id, cloned);
+        return cloned;
+      });
+
+      this.poemList = rawPoems.map((item) => {
+        const catMeta = this.poemCategoryById.get(item.category) ||
+          (Schema.getPoemCategoryMeta ? Schema.getPoemCategoryMeta(item.category) : { id: item.category, name: item.category || '典籍诗篇', color: '#B7AA96', desc: '' });
+        const volMeta = item.volume ? Schema.getVolumeMeta(item.volume) : null;
+        const characterIds = uniqueIds(item.characterIds || []);
+        const guIds = uniqueIds(item.guIds || []);
+        const eventIds = uniqueIds(item.eventIds || []);
+        const enriched = Object.assign({}, item, {
+          categoryName: catMeta.name,
+          categoryColor: catMeta.color,
+          categoryDesc: catMeta.desc || '',
+          volumeName: volMeta ? volMeta.name : '',
+          volumeShort: volMeta ? volMeta.short : '',
+          volumeOrder: volMeta ? volMeta.order : 99,
+          lines: Array.isArray(item.lines) ? item.lines.slice() : [],
+          tags: Array.isArray(item.tags) ? item.tags.slice() : [],
+          characterIds,
+          guIds,
+          eventIds
+        });
+        this.poemById.set(enriched.id, enriched);
+        if (this.poemCategoryById.has(enriched.category)) {
+          this.poemCategoryById.get(enriched.category).count += 1;
+        }
+        guIds.forEach((gid) => {
+          if (!this.poemsByGuId.has(gid)) this.poemsByGuId.set(gid, []);
+          this.poemsByGuId.get(gid).push(enriched);
+        });
+        characterIds.forEach((cid) => {
+          if (!this.poemsByCharId.has(cid)) this.poemsByCharId.set(cid, []);
+          this.poemsByCharId.get(cid).push(enriched);
+        });
+        eventIds.forEach((eid) => {
+          if (!this.poemsByEventId.has(eid)) this.poemsByEventId.set(eid, []);
+          this.poemsByEventId.get(eid).push(enriched);
+        });
+        return enriched;
+      });
+
+      // 8. 预处理升炼脉络与多蛊合炼蛊方并构建双向索引
+      const rawChainLookup = new Map();
+      rawChains.forEach((c) => {
+        if (c && c.id) rawChainLookup.set(c.id, c);
+      });
+
+      const hydrateIngredient = (entry) => {
+        const guId = (entry && entry.guId) ? String(entry.guId).trim() : '';
+        const guObj = guId ? (this.guById.get(guId) || null) : null;
+        const rankNum = Number(entry && entry.rank) || (guObj ? Number(guObj.rank) : 0);
+        const rankMeta = Schema.getRankMeta(rankNum);
+        return Object.assign({}, entry, {
+          guId,
+          name: (entry && entry.name) || (guObj ? guObj.name : ''),
+          rank: rankNum,
+          rankLabel: rankMeta.label,
+          rankTier: rankMeta.tier,
+          rankColor: rankMeta.color,
+          count: Number(entry && entry.count) || 1,
+          note: (entry && entry.note) || '',
+          guMeta: buildGuMeta(guObj)
+        });
+      };
+
+      this.recipeList = rawRecipes
+        .map((item) => {
+          const resultRank = Number(item.resultRank) || 1;
+          const rankMeta = Schema.getRankMeta(resultRank);
+          const pathMeta = Schema.getPathMeta(item.path);
+          const recipeType = item.recipeType || 'multi_gu';
+          const typeMeta = Schema.getRecipeTypeMeta
+            ? Schema.getRecipeTypeMeta(recipeType)
+            : (Schema.RECIPE_TYPES && Schema.RECIPE_TYPES[recipeType]) || {
+              id: recipeType,
+              name: '多蛊合炼',
+              short: '多蛊合炼',
+              color: '#E8BE5A',
+              bg: 'rgba(232,190,90,0.16)',
+              border: 'rgba(232,190,90,0.46)'
+            };
+          const resultGuObj = item.resultGuId ? (this.guById.get(item.resultGuId) || null) : null;
+          const chainRaw = item.chainId ? (rawChainLookup.get(item.chainId) || null) : null;
+          const mainGu = (Array.isArray(item.mainGu) ? item.mainGu : []).map(hydrateIngredient);
+          const auxGu = (Array.isArray(item.auxGu) ? item.auxGu : []).map(hydrateIngredient);
+          const characterIds = uniqueIds(item.characterIds || []);
+          const eventIds = uniqueIds(item.eventIds || []);
+          const enriched = Object.assign({}, item, {
+            resultName: item.resultName || (resultGuObj ? resultGuObj.name : ''),
+            resultRank,
+            resultRankLabel: rankMeta.label,
+            resultRankTier: rankMeta.tier,
+            resultRankColor: rankMeta.color,
+            resultRankBorder: rankMeta.border,
+            resultGuMeta: buildGuMeta(resultGuObj),
+            pathName: pathMeta.name,
+            pathShort: pathMeta.short,
+            pathColor: pathMeta.color,
+            pathGlow: pathMeta.glow,
+            chainId: item.chainId || '',
+            chainName: chainRaw ? chainRaw.name : '',
+            recipeType: typeMeta.id,
+            recipeTypeName: typeMeta.name,
+            recipeTypeShort: typeMeta.short || typeMeta.name,
+            recipeTypeColor: typeMeta.color,
+            recipeTypeBg: typeMeta.bg,
+            recipeTypeBorder: typeMeta.border,
+            mainGu,
+            auxGu,
+            materials: Array.isArray(item.materials) ? item.materials.slice() : [],
+            characterIds,
+            eventIds
+          });
+          this.recipeById.set(enriched.id, enriched);
+          return enriched;
+        })
+        .sort((a, b) => compareRecipes(a, b, 'asc'));
+
+      this.recipeList.forEach((rec) => {
+        if (rec.resultGuId) {
+          if (!this.recipesCraftedByGuId.has(rec.resultGuId)) {
+            this.recipesCraftedByGuId.set(rec.resultGuId, []);
+          }
+          this.recipesCraftedByGuId.get(rec.resultGuId).push(rec);
+        }
+        const usedGuIds = new Set();
+        rec.mainGu.concat(rec.auxGu).forEach((ing) => {
+          if (ing.guId && ing.guId !== rec.resultGuId) {
+            usedGuIds.add(ing.guId);
+          }
+        });
+        usedGuIds.forEach((gid) => {
+          if (!this.recipesUsedInGuId.has(gid)) {
+            this.recipesUsedInGuId.set(gid, []);
+          }
+          this.recipesUsedInGuId.get(gid).push(rec);
+        });
+      });
+
+      this.chainList = rawChains.map((chain) => {
+        const pathMeta = Schema.getPathMeta(chain.path);
+        const stages = (Array.isArray(chain.stages) ? chain.stages : []).map((st) => {
+          const rankNum = Number(st.rank) || 0;
+          const rankMeta = Schema.getRankMeta(rankNum);
+          const guObj = st.guId ? (this.guById.get(st.guId) || null) : null;
+          const recObj = st.recipeId ? (this.recipeById.get(st.recipeId) || null) : null;
+          return Object.assign({}, st, {
+            rank: rankNum,
+            rankLabel: rankMeta.label,
+            rankTier: rankMeta.tier,
+            rankColor: rankMeta.color,
+            guId: st.guId || '',
+            recipeId: st.recipeId || '',
+            guMeta: buildGuMeta(guObj),
+            recipeName: recObj ? recObj.name : '',
+            hasRecipe: Boolean(recObj)
+          });
+        });
+        const stageRanks = stages.map((s) => s.rank).filter((r) => r >= 1 && r <= 9);
+        const minRank = Number(chain.minRank) || (stageRanks.length ? Math.min(...stageRanks) : 1);
+        const maxRank = Number(chain.maxRank) || (stageRanks.length ? Math.max(...stageRanks) : minRank);
+        const enriched = Object.assign({}, chain, {
+          pathName: pathMeta.name,
+          pathShort: pathMeta.short,
+          pathColor: pathMeta.color,
+          pathGlow: pathMeta.glow,
+          minRank,
+          maxRank,
+          minRankLabel: Schema.getRankMeta(minRank).label,
+          maxRankLabel: Schema.getRankMeta(maxRank).label,
+          stages
+        });
+        this.chainById.set(enriched.id, enriched);
+        return enriched;
+      });
+
+      this.chainList.forEach((chain) => {
+        const linkedGuIds = new Set();
+        chain.stages.forEach((st) => {
+          if (st.guId) linkedGuIds.add(st.guId);
+        });
+        this.recipeList.forEach((rec) => {
+          if (rec.chainId === chain.id && rec.resultGuId) {
+            linkedGuIds.add(rec.resultGuId);
+          }
+        });
+        linkedGuIds.forEach((gid) => {
+          if (!this.chainsByGuId.has(gid)) this.chainsByGuId.set(gid, []);
+          this.chainsByGuId.get(gid).push(chain);
+        });
+      });
+
       this._buildEntityHighlighter();
     }
 
@@ -293,8 +544,143 @@
         relationCount: this.relations.length,
         renzuChapterCount: this.renzuMeta.length,
         renzuSectionCount: this.renzuSectionById.size,
+        poemCount: this.poemList.length,
+        recipeCount: this.recipeList.length,
+        chainCount: this.chainList.length,
         hasFullRenzu: this.hasFullRenzu()
       };
+    }
+
+    _hydratePoemView(poem) {
+      return Object.assign({}, poem, {
+        characters: poem.characterIds.map((cid) => this.charById.get(cid)).filter(Boolean),
+        guList: poem.guIds.map((gid) => this.guById.get(gid)).filter(Boolean),
+        events: poem.eventIds.map((eid) => this.eventById.get(eid)).filter(Boolean)
+      });
+    }
+
+    getPoems() {
+      return this.poemList.map((p) => this._hydratePoemView(p));
+    }
+
+    getPoemCategories() {
+      return this.poemCategories.map((c) => Object.assign({}, c));
+    }
+
+    queryPoems(filters) {
+      const f = filters || {};
+      const kw = normalizeText(f.keyword);
+      return this.poemList
+        .filter((item) => {
+          if (f.category && f.category !== 'all' && item.category !== f.category) return false;
+          if (f.volume && f.volume !== 'all' && item.volume !== f.volume) return false;
+          if (kw) {
+            const charNames = item.characterIds.map((id) => (this.charById.get(id) || {}).name || '').join(' ');
+            const guNames = item.guIds.map((id) => (this.guById.get(id) || {}).name || '').join(' ');
+            const hay = normalizeText([
+              item.title,
+              item.author,
+              item.categoryName,
+              item.volumeName,
+              item.chapterHint,
+              item.lines.join(' '),
+              item.context,
+              item.commentary,
+              item.tags.join(' '),
+              charNames,
+              guNames
+            ].join(' '));
+            if (!hay.includes(kw)) return false;
+          }
+          return true;
+        })
+        .map((p) => this._hydratePoemView(p));
+    }
+
+    getPoemsForEntity(type, id) {
+      if (!id) return [];
+      let list = [];
+      if (type === 'gu') {
+        list = this.poemsByGuId.get(id) || [];
+      } else if (type === 'character') {
+        list = this.poemsByCharId.get(id) || [];
+      } else if (type === 'event') {
+        list = this.poemsByEventId.get(id) || [];
+      }
+      return list.map((p) => this._hydratePoemView(p));
+    }
+
+    _hydrateRecipeView(rec) {
+      return Object.assign({}, rec, {
+        characters: rec.characterIds.map((cid) => this.charById.get(cid)).filter(Boolean),
+        events: rec.eventIds.map((eid) => this.eventById.get(eid)).filter(Boolean)
+      });
+    }
+
+    getRefinementChains() {
+      return this.chainList.map((c) => Object.assign({}, c, {
+        stages: c.stages.map((s) => Object.assign({}, s))
+      }));
+    }
+
+    getRecipes() {
+      return this.recipeList.map((r) => this._hydrateRecipeView(r));
+    }
+
+    queryRecipes(filters) {
+      const f = filters || {};
+      const kw = normalizeText(f.keyword);
+      const sortOrder = f.sortOrder === 'desc' ? 'desc' : 'asc';
+      return this.recipeList
+        .filter((item) => {
+          if (f.rank !== undefined && f.rank !== null && f.rank !== '' && f.rank !== 'all') {
+            if (Number(item.resultRank) !== Number(f.rank)) return false;
+          }
+          if (f.path && f.path !== 'all' && item.path !== f.path) return false;
+          if (f.recipeType && f.recipeType !== 'all' && item.recipeType !== f.recipeType) return false;
+          if (f.chainId && f.chainId !== 'all' && item.chainId !== f.chainId) return false;
+          if (kw) {
+            const ingText = item.mainGu
+              .concat(item.auxGu)
+              .map((ing) => `${ing.name} ${ing.note}`)
+              .join(' ');
+            const charNames = item.characterIds.map((id) => (this.charById.get(id) || {}).name || '').join(' ');
+            const eventTitles = item.eventIds.map((id) => (this.eventById.get(id) || {}).title || '').join(' ');
+            const hay = normalizeText([
+              item.name,
+              item.resultName,
+              item.resultRankLabel,
+              item.pathName,
+              item.recipeTypeName,
+              item.chainName,
+              ingText,
+              item.materials.join(' '),
+              item.method,
+              item.difficulty,
+              item.loreNote,
+              charNames,
+              eventTitles
+            ].join(' '));
+            if (!hay.includes(kw)) return false;
+          }
+          return true;
+        })
+        .sort((a, b) => compareRecipes(a, b, sortOrder))
+        .map((r) => this._hydrateRecipeView(r));
+    }
+
+    getRefinementForGu(guId) {
+      if (!guId) {
+        return { craftedBy: [], usedIn: [], chains: [] };
+      }
+      const craftedBy = (this.recipesCraftedByGuId.get(guId) || [])
+        .map((r) => this._hydrateRecipeView(r));
+      const usedIn = (this.recipesUsedInGuId.get(guId) || [])
+        .map((r) => this._hydrateRecipeView(r));
+      const chains = (this.chainsByGuId.get(guId) || []).map((c) => Object.assign({}, c, {
+        stages: c.stages.map((s) => Object.assign({}, s))
+      }));
+      return { craftedBy, usedIn, chains };
     }
 
     queryGu(filters) {
@@ -381,7 +767,9 @@
       return {
         gu: this.queryGu({ keyword }),
         characters: this.queryCharacters({ keyword }),
-        events: this.queryEvents({ keyword })
+        events: this.queryEvents({ keyword }),
+        poems: this.queryPoems({ keyword }),
+        recipes: this.queryRecipes({ keyword })
       };
     }
 
@@ -393,7 +781,9 @@
           entityType: 'gu',
           owners: gu.ownerIds.map((cid) => this.charById.get(cid)).filter(Boolean),
           events: gu.eventIds.map((eid) => this.eventById.get(eid)).filter(Boolean),
-          renzuSections: gu.renzuSectionIds.map((sid) => this.renzuSectionById.get(sid)).filter(Boolean)
+          renzuSections: gu.renzuSectionIds.map((sid) => this.renzuSectionById.get(sid)).filter(Boolean),
+          refinementInfo: this.getRefinementForGu(gu.id),
+          poems: this.getPoemsForEntity('gu', gu.id)
         });
       }
 
@@ -418,7 +808,8 @@
           vitalGu,
           signatureGu,
           events,
-          relations
+          relations,
+          poems: this.getPoemsForEntity('character', ch.id)
         });
       }
 
@@ -428,7 +819,8 @@
         return Object.assign({}, ev, {
           entityType: 'event',
           characters: ev.characterIds.map((cid) => this.charById.get(cid)).filter(Boolean),
-          guList: ev.guIds.map((gid) => this.guById.get(gid)).filter(Boolean)
+          guList: ev.guIds.map((gid) => this.guById.get(gid)).filter(Boolean),
+          poems: this.getPoemsForEntity('event', ev.id)
         });
       }
 

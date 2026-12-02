@@ -3,7 +3,8 @@ const app = getApp();
 Page({
   data: {
     entityType: 'gu',
-    detail: null
+    detail: null,
+    hasRefinement: false
   },
 
   onLoad(options) {
@@ -17,9 +18,18 @@ Page({
     wx.setNavigationBarTitle({
       title: detail.name || detail.title || '典籍卷宗'
     });
+    const info = detail.refinementInfo;
+    const hasRefinement = Boolean(
+      type === 'gu' &&
+      info &&
+      ((info.craftedBy && info.craftedBy.length) ||
+        (info.usedIn && info.usedIn.length) ||
+        (info.chains && info.chains.length))
+    );
     this.setData({
       entityType: type,
-      detail
+      detail,
+      hasRefinement
     });
   },
 
@@ -33,10 +43,31 @@ Page({
   },
 
   onJumpEntity(e) {
-    const { type, id } = e.currentTarget.dataset;
-    wx.navigateTo({
-      url: `/pages/detail/index?type=${type}&id=${id}`
-    });
+    const { type, id, name } = e.currentTarget.dataset;
+    if (!id) {
+      if (name) {
+        wx.showToast({
+          title: `「${name}」为典籍辅蛊，未单独建卡`,
+          icon: 'none'
+        });
+      }
+      return;
+    }
+    const targetType = type || 'gu';
+    if (
+      this.data.detail &&
+      this.data.detail.id === id &&
+      this.data.entityType === targetType
+    ) {
+      return;
+    }
+    const url = `/pages/detail/index?type=${targetType}&id=${id}`;
+    const pages = getCurrentPages();
+    if (pages && pages.length >= 9) {
+      wx.redirectTo({ url });
+    } else {
+      wx.navigateTo({ url });
+    }
   },
 
   onJumpGraph() {
